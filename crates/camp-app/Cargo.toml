@@ -1,0 +1,15 @@
+[package]
+name = "camp-app"
+description = "Summer Camp desktop app."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "summer-camp"
+path = "src/main.rs"
+
+[dependencies]
+camp-core = { path = "../camp-core" }
+camp-theme = { path = "../camp-theme" }
+gpui = "0.2.2"

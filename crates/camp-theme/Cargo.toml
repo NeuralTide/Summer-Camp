@@ -1,0 +1,8 @@
+[package]
+name = "camp-theme"
+description = "Design tokens for Summer Camp, ported one-for-one from the web app's stylesheet."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]

@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/NeuralTide/Summer-Camp"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+rand = "0.9"
+unicode-normalization = "0.1"
+thiserror = "2"
+tempfile = "3"
+
+# gpui 0.2.2 -> zed-async-tar -> xattr 0.2.3, which reads libc::ENOATTR on
+# Linux; current libc only has ENODATA there. Drop when gpui moves off it.
+[patch.crates-io]
+xattr = { path = "patches/xattr" }
