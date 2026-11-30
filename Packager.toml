@@ -1,0 +1,100 @@
+# cargo-packager config for the Summer Camp desktop app (crates/camp-app).
+# See docs/rust-rewrite.md#packaging for why cargo-packager and how to run it.
+#
+#   cargo build --release -p camp-app
+#   cargo packager --config Packager.toml --release
+#
+# Relative paths resolve against this file's directory (the repo root).
+# `version` must equal [workspace.package].version in Cargo.toml;
+# packaging/sync-version.sh rewrites it and CI fails when they drift.
+
+name = "summer-camp"
+product-name = "Summer Camp"
+version = "0.1.0"
+identifier = "io.github.neuraltide.SummerCamp"
+description = "Build and study courses with the coding agent you already have"
+long-description = """
+Summer Camp interviews you about what you want to learn, then builds a full
+course of units, lessons and exercises by driving the agent CLI already on
+your machine (Claude Code, Codex, Cursor or Gemini). It needs no API key."""
+homepage = "https://github.com/NeuralTide/Summer-Camp"
+authors = ["NeuralTide"]
+publisher = "NeuralTide"
+copyright = "Copyright (c) 2026 NeuralTide. MIT licensed."
+license-file = "LICENSE"
+category = "Education"
+
+binaries-dir = "target/release"
+out-dir = "target/packager"
+binaries = [{ path = "summer-camp", main = true }]
+
+# PNGs become usr/share/icons/hicolor/<size>/apps/summer-camp.png on Linux;
+# the .icns and .ico serve macOS and Windows. (@2x PNGs are left out: the
+# packager files them under non-standard hicolor directories.)
+icons = [
+  "packaging/icons/png/16x16.png",
+  "packaging/icons/png/24x24.png",
+  "packaging/icons/png/32x32.png",
+  "packaging/icons/png/48x48.png",
+  "packaging/icons/png/64x64.png",
+  "packaging/icons/png/128x128.png",
+  "packaging/icons/png/256x256.png",
+  "packaging/icons/png/512x512.png",
+  "packaging/icons/summer-camp.icns",
+  "packaging/icons/summer-camp.ico",
+]
+
+# Per-OS defaults; CI passes --formats explicitly.
+# Linux: deb, appimage. Windows: nsis, wix. macOS: app, dmg.
+
+[deb]
+desktop-template = "packaging/linux/summer-camp.desktop.hbs"
+section = "education"
+# The binary links libxcb, libxkbcommon and libxkbcommon-x11 (readelf -d) and
+# dlopens libwayland-client and libvulkan at runtime; freetype is built in.
+# libvulkan1 is the loader only: the GPU driver (mesa-vulkan-drivers or the
+# vendor's) is already present on any desktop that renders with Vulkan.
+depends = [
+  "libc6 (>= 2.35)",
+  "libgcc-s1",
+  "libxcb1",
+  "libxkbcommon0",
+  "libxkbcommon-x11-0",
+  "libwayland-client0",
+  "libvulkan1",
+]
+
+[deb.files]
+"packaging/icons/summer-camp.svg" = "usr/share/icons/hicolor/scalable/apps/summer-camp.svg"
+"packaging/linux/io.github.neuraltide.SummerCamp.metainfo.xml" = "usr/share/metainfo/io.github.neuraltide.SummerCamp.metainfo.xml"
+
+[appimage]
+# The Vulkan loader and the GPU's ICD must come from the host, never the
+# AppImage, or rendering breaks on drivers newer than the build machine's.
+# Both are dlopened, so linuxdeploy would not pick them up anyway; listing
+# them guards against a future direct link.
+excluded-libraries = ["libvulkan.so*", "libwayland-client.so*"]
+
+[appimage.files]
+"packaging/icons/summer-camp.svg" = "usr/share/icons/hicolor/scalable/apps/summer-camp.svg"
+"packaging/linux/io.github.neuraltide.SummerCamp.metainfo.xml" = "usr/share/metainfo/io.github.neuraltide.SummerCamp.metainfo.xml"
+
+[macos]
+# GPUI's Metal renderer needs 10.15.7+ (Zed's floor).
+minimum-system-version = "10.15.7"
+# signing-identity is injected by packaging/macos/configure.sh in CI when the
+# APPLE_SIGNING_IDENTITY secret exists; otherwise the bundle is ad-hoc signed.
+
+[dmg]
+window-size = { width = 540, height = 380 }
+app-position = { x = 140, y = 180 }
+application-folder-position = { x = 400, y = 180 }
+
+[nsis]
+installer-mode = "currentUser"
+installer-icon = "packaging/icons/summer-camp.ico"
+
+[windows]
+# certificate-thumbprint / timestamp-url are injected by
+# packaging/windows/configure.ps1 in CI when signing secrets exist.
+digest-algorithm = "sha256"
