@@ -6,7 +6,8 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "metaharness-mcp": "./dist/index.js"
+    "metaharness-mcp": "./dist/index.js",
+    "metaharness-standalone-mcp": "./dist/standalone.js"
   },
   "exports": {
     ".": "./dist/index.js"

@@ -25,10 +25,9 @@ async function bootApp() {
   };
 }
 
-test("authorAhead defaults to writing one unit ahead, and 0 means write everything", () => {
-  assert.equal(BuildConfigSchema.parse({}).authorAhead, 1);
-  assert.equal(BuildConfigSchema.parse({ authorAhead: 0 }).authorAhead, 0);
-  assert.equal(BuildConfigSchema.parse({ authorAhead: 3 }).authorAhead, 3);
+test("whole-course authoring is not a configurable build mode", () => {
+  assert.equal("authorAhead" in BuildConfigSchema.parse({}), false);
+  assert.equal("authorAhead" in BuildConfigSchema.parse({ authorAhead: 0 }), false);
 });
 
 /**
@@ -43,24 +42,6 @@ test("the write-ahead trigger starts nothing when every lesson is already writte
   const before = ctx.builder.listJobs().length;
   await ctx.builder.ensureAuthoredAhead(ctx.course.id);
   assert.equal(ctx.builder.listJobs().length, before, "a fully written course needs no job");
-});
-
-test("the write-ahead trigger stays out of the way when authorAhead is 0", async (t) => {
-  const ctx = await bootApp();
-  t.after(() => ctx.cleanup());
-
-  // Leave a unit unwritten, but opt out of lazy authoring entirely.
-  await ctx.store.updateCourse(ctx.course.id, (c) => ({
-    ...c,
-    buildConfig: { ...c.buildConfig, authorAhead: 0 },
-    units: c.units.map((u, i) =>
-      i === c.units.length - 1 ? { ...u, lessons: u.lessons.map((l) => ({ ...l, authored: false, exercises: [] })) } : u,
-    ),
-  }));
-
-  const before = ctx.builder.listJobs().length;
-  await ctx.builder.ensureAuthoredAhead(ctx.course.id);
-  assert.equal(ctx.builder.listJobs().length, before, "authorAhead 0 opts out of writing ahead");
 });
 
 test("a course still being planned is left alone", async (t) => {

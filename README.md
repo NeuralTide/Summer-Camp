@@ -7,6 +7,12 @@ work — and it interviews you for a minute, then builds a full course: units,
 lessons, notes, and exercises you actually answer, on a path you work down with
 XP, hearts, streaks and spaced repetition.
 
+Each course also has an on-demand Quiz mode. Choose a lesson, unit, or the
+whole course and take a standard mix or an adaptive set weighted toward weak
+and unseen material. Quizzes reuse authored exercises, so they require no new
+agent run; “I don't know” is tracked as a knowledge gap and feeds review
+scheduling without costing hearts or changing course progression.
+
 **It has no API key.** Summer Camp never talks to a model provider. It drives
 whichever agent CLI is installed on your machine — Claude Code, Codex, Cursor,
 or Gemini — through an MCP toolset, so course generation is spent from the
@@ -50,11 +56,53 @@ npm run build
 npm start          # serves the app and opens it
 ```
 
-Then describe what you want to learn. The agent asks a couple of questions,
-proposes a plan, and writes the lessons in parallel once you approve it.
+Then describe what you want to learn. The agent asks a couple of questions and
+creates the complete course outline, including a blueprint for every future
+lesson. It writes the first lesson in its own agent pass, then continues one
+lesson at a time as you progress. This keeps waits and context usage bounded.
 
 Data lives in `~/.metaharness` — one JSON file per course, plus your progress.
-Delete the directory to start over; copy a course file to share it.
+Complete courses can be exported and imported as portable `.course.json` files
+from the Import / Export page in the main navigation. Importing always creates a
+new course; local progress IDs and source citations are not copied.
+
+## Standalone MCP
+
+You can also use the course builder without starting the Summer Camp app. The
+standalone MCP stores one course as JSON, authors one lesson per tool call, and
+exports a self-contained HTML reader that works without a server.
+
+Build the project, choose output paths, and register the MCP with your coding
+agent. Replace `/absolute/path/to/Summer-Camp` and the output paths below.
+
+For Codex:
+
+```bash
+codex mcp add summer-camp-course \
+  --env METAHARNESS_COURSE_FILE=/absolute/path/to/my-course.json \
+  --env METAHARNESS_HTML_FILE=/absolute/path/to/my-course.html \
+  -- node /absolute/path/to/Summer-Camp/packages/mcp/dist/standalone.js
+```
+
+For Claude Code:
+
+```bash
+claude mcp add --scope user summer-camp-course \
+  -e METAHARNESS_COURSE_FILE=/absolute/path/to/my-course.json \
+  -e METAHARNESS_HTML_FILE=/absolute/path/to/my-course.html \
+  -- node /absolute/path/to/Summer-Camp/packages/mcp/dist/standalone.js
+```
+
+Then ask the agent:
+
+> Build me a beginner course on color theory. Plan every lesson with a
+> blueprint first, write the lessons one at a time, then export and open the
+> HTML course.
+
+The four tools are `course_plan`, `course_get`, `lesson_write`, and
+`course_export_html`. The export tool opens the finished page by default; pass
+`open: false` when running headlessly. If the output environment variables are
+omitted, the MCP writes `course.json` and `course.html` in its working directory.
 
 ## Layout
 
@@ -111,6 +159,5 @@ those five files before publishing a fork.
 ## Status
 
 Early. The generator works and the app around it is complete enough to use
-daily, but it has not been run by anyone but its author. Known gaps are tracked
-as issues; the largest is that there is no way to tell the app a lesson is wrong
-and have it fixed.
+daily, but it has not been run by anyone but its author. Treat the first public
+release as a preview and report rough edges through the issue tracker.

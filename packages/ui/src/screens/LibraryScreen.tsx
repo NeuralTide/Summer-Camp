@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { IconKebab, IconPlus, IconTrash } from "../components/Icons";
+import { IconKebab, IconSparkle, IconTrash } from "../components/Icons";
 import { api } from "../lib/api";
 import type { BuildJob, CourseSummary, Progress } from "../lib/types";
 
@@ -32,7 +32,7 @@ export function LibraryScreen({ courses, progress, jobs, onOpen, onNew, onDelete
           <p>View and manage everything you're learning.</p>
         </div>
         <button className="btn btn--primary" onClick={onNew}>
-          <IconPlus size={15} />
+          <IconSparkle size={14} />
           New course
         </button>
       </div>

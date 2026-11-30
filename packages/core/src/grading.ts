@@ -19,7 +19,8 @@ export type Answer =
   | { kind: "order"; values: string[] }
   | { kind: "categorize"; values: Array<{ text: string; category: string }> }
   | { kind: "text"; value: string }
-  | { kind: "selfRated"; value: "again" | "hard" | "good" | "easy" };
+  | { kind: "selfRated"; value: "again" | "hard" | "good" | "easy" }
+  | { kind: "dontKnow" };
 
 export interface GradeResult {
   correct: boolean;
@@ -33,6 +34,20 @@ export interface GradeResult {
   provisional?: boolean;
   /** Per-item correctness, for exercises the UI marks up in place. */
   detail?: Array<{ label: string; correct: boolean }>;
+}
+
+export function correctAnswerFor(exercise: Exercise): string {
+  switch (exercise.type) {
+    case "multiple_choice": return exercise.answer;
+    case "multi_select": return exercise.answers.join(", ");
+    case "true_false": return exercise.answer ? "True" : "False";
+    case "fill_blank": return exercise.blanks.map((blank) => blank.accepted[0]!).join(" / ");
+    case "match_pairs": return exercise.pairs.map((pair) => `${pair.left} → ${pair.right}`).join("; ");
+    case "order_sequence": return exercise.items.map((item, i) => `${i + 1}. ${item}`).join("  ");
+    case "categorize": return exercise.items.map((item) => `${item.text} → ${item.category}`).join("; ");
+    case "short_answer": return exercise.exemplar;
+    case "flashcard": return exercise.back;
+  }
 }
 
 /** Normalise free text for comparison: case, accents, punctuation, whitespace. */
@@ -119,6 +134,9 @@ function keywordCoverage(answer: string, keyPoint: string): number {
 const joinList = (items: string[]) => items.map((i) => `“${i}”`).join(", ");
 
 export function gradeExercise(exercise: Exercise, answer: Answer): GradeResult {
+  if (answer.kind === "dontKnow") {
+    return { correct: false, score: 0, feedback: "You marked this as a knowledge gap.", correctAnswer: correctAnswerFor(exercise) };
+  }
   switch (exercise.type) {
     case "multiple_choice": {
       if (answer.kind !== "choice") return badAnswerKind("choice");

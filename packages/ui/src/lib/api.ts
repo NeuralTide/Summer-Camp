@@ -9,11 +9,13 @@ import type {
   ChatTurn,
   CompleteResponse,
   CourseProgressView,
+  CourseBundle,
   CourseSummary,
   CourseTree,
   CurationMode,
   DriverStatus,
   InterviewReply,
+  LessonBundle,
   PlanUnit,
   Progress,
   ReviseResult,
@@ -80,6 +82,8 @@ export const api = {
       `/api/courses/${id}/view`,
     ),
   deleteCourse: (id: string) => call<{ deleted: boolean }>("DELETE", `/api/courses/${id}`),
+  exportCourse: (id: string) => call<CourseBundle>("GET", `/api/courses/${id}/export`),
+  importCourse: (bundle: CourseBundle) => call<{ course: CourseSummary }>("POST", "/api/courses/import", { bundle }),
   build: (input: {
     topic: string;
     level: string;
@@ -126,9 +130,12 @@ export const api = {
   /** A real one-unit, one-lesson build. Limits are fixed by the server. */
   devProbe: (topic: string) =>
     call<{ job: BuildJob; course: CourseSummary }>("POST", "/api/dev/probe", { topic }),
-  /** "next" writes only the next unwritten unit; "all" writes every one that is left. */
-  resume: (id: string, scope: "next" | "all" = "next") =>
-    call<{ job: BuildJob }>("POST", `/api/courses/${id}/resume`, { scope }),
+  /** Writes exactly the next unwritten lesson in a fresh authoring pass. */
+  resume: (id: string) => call<{ job: BuildJob }>("POST", `/api/courses/${id}/resume`, {}),
+  exportLesson: (courseId: string, lessonId: string) =>
+    call<LessonBundle>("GET", `/api/courses/${courseId}/lessons/${lessonId}/export`),
+  importLesson: (courseId: string, bundle: LessonBundle, unitId?: string) =>
+    call<{ lessonId: string; course: CourseSummary }>("POST", `/api/courses/${courseId}/lessons/import`, { bundle, unitId }),
 
   /** Ask the agent to re-check one lesson against an objection. Slow — it runs a
    *  full agent turn — so callers should show a spinner rather than a skeleton. */
@@ -143,10 +150,15 @@ export const api = {
   job: (id: string) => call<{ job: BuildJob }>("GET", `/api/jobs/${id}`),
   cancelJob: (id: string) => call<{ cancelled: boolean }>("POST", `/api/jobs/${id}/cancel`, {}),
 
-  startSession: (input: { courseId: string; lessonId?: string; kind?: "lesson" | "practice" }) =>
+  startSession: (input: {
+    courseId: string;
+    lessonId?: string;
+    kind?: "lesson" | "practice" | "quiz";
+    quiz?: { scope: "course" | "unit" | "lesson"; targetId?: string; limit: 5 | 10 | 15; mode: "standard" | "adaptive" };
+  }) =>
     call<{ session: Session }>("POST", "/api/sessions", input),
-  answer: (sessionId: string, exerciseId: string, answer: Answer) =>
-    call<AnswerResponse>("POST", `/api/sessions/${sessionId}/answer`, { exerciseId, answer }),
+  answer: (sessionId: string, exerciseId: string, answer: Answer, note?: string) =>
+    call<AnswerResponse>("POST", `/api/sessions/${sessionId}/answer`, { exerciseId, answer, note }),
   complete: (sessionId: string) => call<CompleteResponse>("POST", `/api/sessions/${sessionId}/complete`, {}),
 
   refillHearts: () => call<{ progress: Progress }>("POST", "/api/progress/refill-hearts", {}),

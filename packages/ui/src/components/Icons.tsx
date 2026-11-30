@@ -159,6 +159,12 @@ export const IconInfo = ({ size = 18 }: IconProps) => (
   </svg>
 );
 
+export const IconTransfer = ({ size = 18 }: IconProps) => (
+  <svg {...base(size)}>
+    <path d="M4 8h13M14 5l3 3-3 3M20 16H7M10 13l-3 3 3 3" />
+  </svg>
+);
+
 export const IconClock = ({ size = 16 }: IconProps) => (
   <svg {...base(size)}>
     <circle cx="12" cy="12" r="9" />

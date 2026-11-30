@@ -34,7 +34,7 @@ export type PlayableExercise =
 
 export interface Session {
   id: string;
-  kind: "lesson" | "practice";
+  kind: "lesson" | "practice" | "quiz";
   courseId: string;
   courseTitle: string;
   courseColor: string;
@@ -42,6 +42,56 @@ export interface Session {
   lessonTitle: string;
   notes: string;
   exercises: PlayableExercise[];
+}
+
+export type QuizMode = "standard" | "adaptive";
+
+/** Build an assessment from already-authored exercises; no model call required. */
+export function buildQuizSession(
+  course: Course,
+  progress: Progress,
+  sessionId: string,
+  opts: { limit: number; lessonIds?: string[]; mode: QuizMode },
+): Session | undefined {
+  const rng = seededRandom(sessionId);
+  const wanted = opts.lessonIds ? new Set(opts.lessonIds) : null;
+  const candidates: Exercise[] = [];
+  for (const unit of course.units) {
+    for (const lesson of unit.lessons) {
+      if (!lesson.authored || (wanted && !wanted.has(lesson.id))) continue;
+      candidates.push(...lesson.exercises);
+    }
+  }
+  if (candidates.length === 0) return undefined;
+
+  let selected: Exercise[];
+  if (opts.mode === "adaptive") {
+    // Weak or unseen material first. Difficulty breaks ties so a learner with
+    // no history gets a useful ramp rather than an arbitrary authoring order.
+    const jitter = new Map(candidates.map((exercise) => [exercise.id, rng()]));
+    selected = [...candidates].sort((a, b) => {
+      const cardA = progress.cards[a.id];
+      const cardB = progress.cards[b.id];
+      const strengthA = cardA ? cardA.avgScore : 0.5;
+      const strengthB = cardB ? cardB.avgScore : 0.5;
+      return strengthA - strengthB || a.difficulty - b.difficulty || jitter.get(a.id)! - jitter.get(b.id)!;
+    });
+  } else {
+    selected = shuffle(candidates, rng);
+  }
+  selected = selected.slice(0, Math.min(opts.limit, candidates.length));
+
+  return {
+    id: sessionId,
+    kind: "quiz",
+    courseId: course.id,
+    courseTitle: course.title,
+    courseColor: course.color,
+    lessonId: null,
+    lessonTitle: opts.mode === "adaptive" ? "Adaptive quiz" : "Course quiz",
+    notes: "",
+    exercises: selected.map((exercise) => toPlayable(exercise, rng)),
+  };
 }
 
 /** Mulberry32 — small, fast, and deterministic so a session re-fetch is stable. */

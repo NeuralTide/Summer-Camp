@@ -63,7 +63,7 @@ Every quote is verified against the archived page before the call succeeds. A re
 
 Structure it as ${unitCap}-${buildConfig.maxUnits} units of ${lessonCap}-${buildConfig.maxLessonsPerUnit} lessons each. These are hard limits — a plan with more units, or a unit with more lessons, than that will be rejected and you will have to trim it. Sequence strictly by dependency: lesson 1 must make sense to someone who knows nothing, and no lesson may rely on an idea that has not been taught yet. End each unit with a \`checkpoint\` lesson, and put a \`practice\` lesson mid-unit where a unit runs long.
 
-Each lesson needs a title that reads as a promise of understanding ("Why spikes form", not "Rosensweig instability part 2") and a one-sentence objective starting with a verb.
+Each lesson needs a title that reads as a promise of understanding ("Why spikes form", not "Rosensweig instability part 2") and a one-sentence objective starting with a verb. Its \`blueprint\` is the durable handoff to a later authoring pass: write a concrete summary of what it should teach, 2-10 key points it must cover, and the titles or concepts it depends on in \`prerequisites\`. The later pass will not share this planning conversation, so make each blueprint sufficient to prevent gaps and duplication.
 
 Pick an emoji that suits the subject, and an accent colour from the app's palette — \`#769826\` olive, \`#a1cb35\` lime, \`#ffde4e\` sun yellow, \`#ff9d4d\` ember orange, \`#272622\` ink. A colour outside that set will theme the course against everything around it.
 
@@ -72,7 +72,7 @@ Stop after \`course_plan\`. Another pass writes the lessons.`;
 
 export interface AuthorPromptInput {
   course: Course;
-  lessons: Array<{ id: string; unitTitle: string; title: string; objective: string; kind: string }>;
+  lessons: Array<{ id: string; unitTitle: string; title: string; objective: string; kind: string; blueprint: Course["units"][number]["lessons"][number]["blueprint"] }>;
   /** Titles of every lesson in the course, so a worker can avoid overlap. */
   outline: string;
   worker: number;
@@ -82,7 +82,7 @@ export interface AuthorPromptInput {
 export function authorLessonsPrompt(input: AuthorPromptInput): string {
   const { course } = input;
   const assignment = input.lessons
-    .map((l) => `  ${l.id}  [${l.kind}]  ${l.unitTitle} › ${l.title}\n      objective: ${l.objective}`)
+    .map((l) => `  ${l.id}  [${l.kind}]  ${l.unitTitle} › ${l.title}\n      objective: ${l.objective}\n      plan: ${l.blueprint.summary}\n      key points: ${l.blueprint.keyPoints.join("; ")}\n      prerequisites: ${l.blueprint.prerequisites.join("; ") || "none"}`)
     .join("\n");
   const maxExercises = course.buildConfig.maxExercisesPerLesson;
   const minExercises = Math.max(3, maxExercises - 4);

@@ -645,17 +645,16 @@ export class Builder {
     await this.store.updateCourse(job.courseId, (c) => ({ ...c, status: "authoring" }));
     this.bus.emit({ type: "course.updated", course: summarize(this.store.getCourse(job.courseId)!) });
 
-    /* ------------------- Stage 2: author lessons in parallel ------------------- */
+    /* ---------------- Stage 2: author one isolated lesson ---------------- */
     //
-    // Only the first few units, unless authorAhead is 0. The rest are written
-    // when the learner gets near them (see ensureAuthoredAhead): a course costs
-    // roughly its unit count in agent sessions, and most builds are abandoned
-    // long before the last unit is opened, so writing all of it up front spends
-    // the learner's tokens on lessons they will never see.
+    // The planning pass has already stored the complete outline and a blueprint
+    // for every lesson. Author exactly the first lesson now; every later lesson
+    // gets its own isolated pass as the learner advances. This is deliberately
+    // invariant rather than a build option: no request can accidentally turn a
+    // course into one large, slow, context-heavy authoring session.
     this.setPhase(job, "authoring");
-    const ahead = request.buildConfig.authorAhead;
-    const initialUnits =
-      ahead > 0 ? Array.from({ length: Math.min(ahead, course.units.length) }, (_, i) => i) : undefined;
+    const firstLessonId = lessonSequence(course)[0]?.lesson.id;
+    const initialLessons = firstLessonId ? [firstLessonId] : [];
 
     await this.authorPass(
       job,
@@ -666,7 +665,7 @@ export class Builder {
       workDir,
       signal,
       config.authorConcurrency,
-      initialUnits,
+      initialLessons,
     );
 
     if (signal.aborted) return this.failJob(job, "Cancelled.");
@@ -674,7 +673,7 @@ export class Builder {
     // One retry for whatever the first pass missed — a worker that hits its timeout
     // or garbles a write should not cost the whole course.
     course = this.store.getCourse(job.courseId)!;
-    const missing = unwrittenIn(course, initialUnits);
+    const missing = unwrittenLessons(course, initialLessons);
     if (missing > 0) {
       this.log(job, "warn", `${missing} lesson(s) unwritten — retrying those.`);
       await this.authorPass(
@@ -686,7 +685,7 @@ export class Builder {
         workDir,
         signal,
         Math.min(2, config.authorConcurrency),
-        initialUnits,
+        initialLessons,
       );
     }
 
@@ -698,7 +697,7 @@ export class Builder {
       return this.failJob(job, "No lessons could be written.");
     }
 
-    await this.finishAuthoring(job, initialUnits);
+    await this.finishAuthoring(job, initialLessons);
   }
 
   /**
@@ -713,15 +712,15 @@ export class Builder {
    * one bad unit cannot sink the rest — which means this is the only place left
    * that can notice the loss.
    *
-   * @param scopedUnits units this job set out to write, if it was not writing
+   * @param scopedLessons lessons this job set out to write, if it was not writing
    *   the whole course. Unwritten lessons outside that scope were left on
    *   purpose and are reported as deferred rather than lost.
    */
-  private async finishAuthoring(job: BuildJob, scopedUnits?: number[]): Promise<void> {
+  private async finishAuthoring(job: BuildJob, scopedLessons?: string[]): Promise<void> {
     const course = this.store.getCourse(job.courseId)!;
     const written = authoredLessons(course);
     const total = totalLessons(course);
-    const deferred = scopedUnits ? unwrittenIn(course) - unwrittenIn(course, scopedUnits) : 0;
+    const deferred = scopedLessons ? unwrittenIn(course) - unwrittenLessons(course, scopedLessons) : 0;
     const lost = Math.max(0, total - written - deferred);
 
     const detail = lost
@@ -758,25 +757,11 @@ export class Builder {
   }
 
   /**
-   * Write the unwritten lessons of the given units, one agent session per unit.
+   * Write each requested lesson in its own agent session.
    *
-   * A session per unit rather than a session per worker, and that is the whole
-   * cost story of this app. `lesson_write` carries the entire lesson as its
-   * arguments, and a tool call stays in the conversation, so every lesson a
-   * session writes is re-sent on every request it makes afterwards. Writing 11
-   * lessons in one session spends about 62% of its input tokens re-sending
-   * lessons it already wrote; the same 11 lessons written as two units of
-   * five or six spend about 45%.
-   *
-   * Not one session per *lesson*, though, which is the obvious next step and is
-   * worse: the prompt is ~5,500 tokens of system instructions, outline and
-   * research notes, and paying that 33 times costs more than the quadratic it
-   * saves. A unit is close to the sweet spot between the two.
-   *
-   * Dealing by unit also replaced a round-robin deal across the whole course,
-   * which spread one failed worker's losses over every unit — see the gate in
-   * courseProgress that had to tolerate scattered holes. A unit now fails as a
-   * unit.
+   * Keeping the session boundary at one lesson prevents a whole module from
+   * being generated in a single long context. The planning blueprint carries
+   * continuity across those independent passes.
    */
   private async authorPass(
     job: BuildJob,
@@ -789,26 +774,18 @@ export class Builder {
     workDir: string,
     signal: AbortSignal,
     concurrency: number,
-    /** Unit indices to write. Defaults to every unit with unwritten lessons. */
-    unitIndices?: number[],
+    /** Lesson ids to write. Defaults to the next unwritten lesson only. */
+    lessonIds?: string[],
   ): Promise<void> {
     const course = this.store.getCourse(job.courseId);
     if (!course) return;
 
-    const wanted = unitIndices ? new Set(unitIndices) : null;
+    const wanted = lessonIds ? new Set(lessonIds) : null;
     const pending = lessonSequence(course).filter(
-      (e) => !e.lesson.authored && (!wanted || wanted.has(e.unitIndex)),
+      (e) => !e.lesson.authored && (!wanted || wanted.has(e.lesson.id)),
     );
     if (pending.length === 0) return;
-
-    // One bucket per unit, in course order.
-    const byUnit = new Map<number, typeof pending>();
-    for (const entry of pending) {
-      const bucket = byUnit.get(entry.unitIndex) ?? [];
-      bucket.push(entry);
-      byUnit.set(entry.unitIndex, bucket);
-    }
-    const buckets = [...byUnit.entries()].sort(([a], [b]) => a - b).map(([, v]) => v);
+    const buckets = (wanted ? pending : pending.slice(0, 1)).map((entry) => [entry]);
     const workers = buckets.length;
 
     const outline = lessonSequence(course)
@@ -816,7 +793,7 @@ export class Builder {
       .join("\n");
 
     const { driver } = await this.registry.resolve(driverId, { requireMcp: true });
-    this.log(job, "info", `Writing ${pending.length} lessons across ${workers} unit(s).`);
+    this.log(job, "info", `Writing ${buckets.length} lesson${buckets.length === 1 ? "" : "s"} in isolated passes.`);
 
     await mapWithConcurrency(buckets, Math.max(1, concurrency), async (bucket, index) => {
         if (bucket.length === 0 || signal.aborted) return;
@@ -833,6 +810,7 @@ export class Builder {
               title: e.lesson.title,
               objective: e.lesson.objective,
               kind: e.lesson.kind,
+              blueprint: e.lesson.blueprint,
             })),
           }),
           systemPrompt: AUTHOR_SYSTEM_PROMPT,
@@ -887,7 +865,7 @@ export class Builder {
   }
 
   /**
-   * Keep the learner's next few units written, and write them if they are not.
+   * Keep the learner's next lesson written, and write it if it is not.
    *
    * Called after a lesson is completed. Returns immediately — the authoring runs
    * in the background, because the learner is on the summary screen and the unit
@@ -902,36 +880,28 @@ export class Builder {
     const course = this.store.getCourse(courseId);
     if (!course || course.status === "planning" || course.status === "reviewing") return;
 
-    const ahead = course.buildConfig.authorAhead;
-    if (ahead <= 0) return;
     // Already building this course: the running job will cover it.
     if ([...this.jobs.values()].some((j) => j.courseId === courseId && !j.finishedAt)) return;
 
     const progress = this.store.getProgress();
     const seq = lessonSequence(course);
-    // The furthest unit with any completed lesson — where the learner actually
-    // is, rather than where the path says they could be.
-    const reached = seq.reduce(
-      (max, e) => ((progress.lessons[e.lesson.id]?.completions ?? 0) > 0 ? Math.max(max, e.unitIndex) : max),
-      0,
+    const completed = seq.reduce(
+      (max, e) => ((progress.lessons[e.lesson.id]?.completions ?? 0) > 0 ? Math.max(max, e.globalIndex) : max),
+      -1,
     );
-
-    const wanted: number[] = [];
-    for (let i = 0; i <= Math.min(reached + ahead, course.units.length - 1); i++) {
-      if (course.units[i]!.lessons.some((l) => !l.authored)) wanted.push(i);
-    }
-    if (wanted.length === 0) return;
+    const next = seq.find((e) => e.globalIndex > completed && !e.lesson.authored);
+    if (!next) return;
 
     try {
-      await this.authorUnitsInBackground(courseId, wanted);
+      await this.authorLessonsInBackground(courseId, [next.lesson.id]);
     } catch {
       // Nothing to tell the learner: they did not ask for this and the lessons
       // are still locked either way. A failure here retries on the next lesson.
     }
   }
 
-  /** Start a job that writes the given units, and return once it is running. */
-  private async authorUnitsInBackground(courseId: string, unitIndices: number[]): Promise<void> {
+  /** Start a job that writes the given lessons, each in its own pass. */
+  private async authorLessonsInBackground(courseId: string, lessonIds: string[]): Promise<void> {
     const course = this.store.getCourse(courseId);
     if (!course) return;
     const config = this.store.getConfig();
@@ -953,7 +923,7 @@ export class Builder {
     this.jobs.set(job.id, job);
     this.bus.emit({ type: "build.started", jobId: job.id, courseId, driver: driver.id });
 
-    const names = unitIndices.map((i) => course.units[i]!.title).join(", ");
+    const names = lessonSequence(course).filter((e) => lessonIds.includes(e.lesson.id)).map((e) => e.lesson.title).join(", ");
     this.log(job, "info", `Writing ahead: ${names}.`);
 
     void (async () => {
@@ -969,7 +939,7 @@ export class Builder {
           workDir,
           controller.signal,
           config.authorConcurrency,
-          unitIndices,
+          lessonIds,
         );
         job.phase = "done";
         job.ok = true;
@@ -987,20 +957,16 @@ export class Builder {
   /**
    * Write lessons an earlier build left unwritten.
    *
-   * Defaults to the next unwritten unit rather than the whole remainder, and
-   * that default is the point: the usual reason a course needs resuming is that
-   * writing it all at once exhausted the agent, so offering "all of it again"
-   * as the only way back is offering the thing that just failed. A unit at a
-   * time always fits, and can be run as many times as there are units left.
+   * Always writes exactly the next unwritten lesson. There is deliberately no
+   * whole-course or whole-unit scope.
    */
-  async resume(courseId: string, opts: { driverId?: string; scope?: "next" | "all" } = {}): Promise<Omit<BuildJob, "cancel">> {
+  async resume(courseId: string, opts: { driverId?: string } = {}): Promise<Omit<BuildJob, "cancel">> {
     const course = this.store.getCourse(courseId);
     if (!course) throw new Error("Course not found.");
     if (authoredLessons(course) >= totalLessons(course)) throw new Error("Every lesson is already written.");
 
-    const scope = opts.scope ?? "next";
-    const firstUnwritten = course.units.findIndex((u) => u.lessons.some((l) => !l.authored));
-    const scopedUnits = scope === "next" && firstUnwritten !== -1 ? [firstUnwritten] : undefined;
+    const nextLesson = lessonSequence(course).find((e) => !e.lesson.authored)!;
+    const scopedLessons = [nextLesson.lesson.id];
 
     const config = this.store.getConfig();
     const { driver } = await this.registry.resolve(opts.driverId ?? config.driver, { requireMcp: true });
@@ -1041,9 +1007,9 @@ export class Builder {
           workDir,
           controller.signal,
           config.authorConcurrency,
-          scopedUnits,
+          scopedLessons,
         );
-        await this.finishAuthoring(job, scopedUnits);
+        await this.finishAuthoring(job, scopedLessons);
       } catch (err) {
         await this.failJob(job, (err as Error).message);
       }
@@ -1109,4 +1075,10 @@ async function mapWithConcurrency<T>(
 function unwrittenIn(course: Course, unitIndices?: number[]): number {
   const wanted = unitIndices ? new Set(unitIndices) : null;
   return lessonSequence(course).filter((e) => !e.lesson.authored && (!wanted || wanted.has(e.unitIndex))).length;
+}
+
+/** Unwritten lessons among explicit lesson ids. */
+function unwrittenLessons(course: Course, lessonIds: string[]): number {
+  const wanted = new Set(lessonIds);
+  return lessonSequence(course).filter((e) => !e.lesson.authored && wanted.has(e.lesson.id)).length;
 }

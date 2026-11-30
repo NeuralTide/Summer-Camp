@@ -570,9 +570,32 @@ a {
   apart from the four, and inventing a fifth hue for it would put it back in
   the set.
 */
+/*
+  The glyphs are ink; the hue is the pill they sit on.
+
+  Measured against the cream pill the four accents came out at sun 1.22:1,
+  lime 1.73:1, ember 1.89:1 and olive 3.06:1 — three under the 3:1 that icons
+  need, and a saturated yellow on cream is very nearly invisible. Darkening the
+  hues instead collapses them: taking lime far enough to pass turns it into
+  olive (an RGB distance of 10), because --olive already *is* a dark --lime.
+
+  So the glyph stops carrying the colour and the face takes it over. An ink
+  glyph reads at 7.8:1 or better on every tint below, against 1.22:1 before,
+  and the four rows are still four colours — the landmark survives, on a
+  surface large enough to hold it.
+
+  55% was measured rather than chosen by eye: below about 45% the tints
+  converge (ember and sun sit 14 apart at 22%, which is no distance at all),
+  and above 65% the faces darken enough to start eating the glyph's contrast.
+  55% leaves the closest pair 36 apart with the glyph still at 7.8:1.
+
+  Settings stays plain cream. It sits below the spacer, apart from the four,
+  and a fifth hue would put it back in the set.
+*/
 .nav-item svg {
-  color: var(--nav-accent, inherit);
+  color: inherit;
 }
+
 .nav-item[data-nav="home"] {
   --nav-accent: var(--ember);
 }
@@ -586,23 +609,27 @@ a {
   --nav-accent: var(--olive);
 }
 
+.nav-item[data-nav] {
+  --btn-fill: color-mix(in srgb, var(--nav-accent, var(--locked)) 55%, var(--cream));
+  /* The ledge is the accent undiluted. On its own against the white rail it
+     would be a poor landmark — sun manages 1.33:1 there — but it is read
+     against the pill face directly above it, where it has plenty. */
+  --btn-ledge: var(--nav-accent, var(--border-soft));
+}
+
 .nav-item:hover {
   /* Deepens rather than lightens: the rail behind it is white, so a lighter
      face would erase the pill and make the hover read as less of an object
      than the rest state. */
-  --btn-fill: var(--cream-deep);
+  --btn-fill: color-mix(in srgb, var(--nav-accent, var(--locked)) 55%, var(--cream-deep));
   color: var(--ink);
 }
 
-/* The selected row is the ink fill the tabs and .seg__btn use, so "this one is
-   chosen" looks identical everywhere. Its ledge is its own colour taken further
-   down, the same rule every coloured face follows — --border-soft under ink
-   would read as a light shelf under a dark object, lit from below. */
-.nav-item[aria-current="page"],
-.nav-item[aria-current="page"]:hover {
-  --btn-fill: var(--ink);
-  --btn-ledge: color-mix(in srgb, var(--ink) 55%, black);
-  color: var(--paper);
+/* Current routes keep the same raised, solid-colour button as every other
+   destination. Clicking uses the shared button press above; there is no held,
+   translucent/recessed state after navigation. */
+.nav-item[aria-current="page"] {
+  color: var(--ink);
 }
 
 .sidebar__spacer {
@@ -3758,6 +3785,7 @@ table.data tr:hover td {
        lift the whole bar off its own bottom edge. */
     margin-bottom: 0;
   }
+
 
   .page {
     padding: 20px 16px 100px;

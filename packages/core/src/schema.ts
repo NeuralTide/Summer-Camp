@@ -327,6 +327,12 @@ export const LessonSchema = z.object({
   title: nonEmpty("lesson.title", 120),
   objective: nonEmpty("lesson.objective", 400).describe("One sentence: what the learner can do afterwards"),
   kind: LessonKindSchema.default("concept"),
+  /** Planning-pass guidance used by the later, isolated lesson-authoring pass. */
+  blueprint: z.object({
+    summary: z.string().trim().max(1000).default(""),
+    keyPoints: z.array(nonEmpty("blueprint.keyPoint", 240)).max(10).default([]),
+    prerequisites: z.array(nonEmpty("blueprint.prerequisite", 160)).max(10).default([]),
+  }).default({}),
   /** Markdown taught before the exercises begin. Supports $math$ and ```code fences. */
   notes: z.string().max(8000).default(""),
   exercises: z.array(ExerciseSchema).default([]),
@@ -410,17 +416,6 @@ export const BuildConfigSchema = z.object({
   maxExercisesPerLesson: z.number().int().min(3).max(12).default(8),
   /** Skip web search during planning and author from model knowledge alone. */
   skipResearch: z.boolean().default(false),
-  /**
-   * How many units to keep written ahead of the learner. 0 writes the whole
-   * course up front, as builds used to.
-   *
-   * Authoring a course is the expensive thing this app does, and most of that
-   * spend is on units nobody has reached — a 6-unit course costs about seven
-   * times a single unit, and a learner who abandons after unit 2 paid for four
-   * they never opened. Writing just ahead of the reader turns that into
-   * pay-as-you-go without them ever waiting on it.
-   */
-  authorAhead: z.number().int().min(0).max(8).default(1),
 });
 export type BuildConfig = z.infer<typeof BuildConfigSchema>;
 
@@ -433,7 +428,7 @@ export type BuildConfig = z.infer<typeof BuildConfigSchema>;
  * is what lets the app tell the learner which of these happened —
  *
  *  - `deferred` lessons were left unwritten *on purpose*, because the course
- *    writes just ahead of the reader (see `BuildConfig.authorAhead`). Nothing
+ *    writes one lesson at a time just ahead of the reader. Nothing
  *    is wrong and nothing needs doing.
  *  - anything unwritten beyond those was *lost*: the agent hit its context or
  *    usage limit, timed out, or errored, and those lessons need writing again.
@@ -485,6 +480,11 @@ export const PlanLessonSchema = z.object({
   title: nonEmpty("lesson.title", 120),
   objective: nonEmpty("lesson.objective", 400),
   kind: LessonKindSchema.default("concept"),
+  blueprint: z.object({
+    summary: nonEmpty("blueprint.summary", 1000),
+    keyPoints: z.array(nonEmpty("blueprint.keyPoint", 240)).min(2).max(10),
+    prerequisites: z.array(nonEmpty("blueprint.prerequisite", 160)).max(10).default([]),
+  }).optional(),
 });
 export type PlanLesson = z.infer<typeof PlanLessonSchema>;
 
@@ -521,6 +521,51 @@ export const LessonWriteSchema = z.object({
   exercises: z.array(ExerciseSchema).min(3).max(12),
 });
 export type LessonWrite = z.infer<typeof LessonWriteSchema>;
+
+/** Portable lesson file. IDs and citations are intentionally excluded. */
+export const LessonExportSchema = z.object({
+  format: z.literal("metaharness.lesson"),
+  version: z.literal(1),
+  lesson: z.object({
+    title: nonEmpty("lesson.title", 120),
+    objective: nonEmpty("lesson.objective", 400),
+    kind: LessonKindSchema.default("concept"),
+    blueprint: LessonSchema.shape.blueprint,
+    notes: z.string().max(8000),
+    exercises: z.array(ExerciseSchema).min(1).max(12),
+  }),
+});
+export type LessonExport = z.infer<typeof LessonExportSchema>;
+
+/** Portable whole-course file. All local ids, progress, claims, and citations are excluded. */
+export const CourseExportSchema = z.object({
+  format: z.literal("metaharness.course"),
+  version: z.literal(1),
+  course: z.object({
+    title: nonEmpty("course.title", 140),
+    topic: nonEmpty("course.topic", 300),
+    description: z.string().trim().max(1200).default(""),
+    level: CourseLevelSchema.default("beginner"),
+    color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#769826"),
+    buildConfig: BuildConfigSchema.default({}),
+    researchNotes: z.string().max(20000).default(""),
+    sources: z.array(SourceSchema).max(20).default([]),
+    units: z.array(z.object({
+      title: nonEmpty("unit.title", 120),
+      description: z.string().trim().max(600).default(""),
+      lessons: z.array(z.object({
+        title: nonEmpty("lesson.title", 120),
+        objective: nonEmpty("lesson.objective", 400),
+        kind: LessonKindSchema.default("concept"),
+        blueprint: LessonSchema.shape.blueprint,
+        notes: z.string().max(8000).default(""),
+        exercises: z.array(ExerciseSchema).max(12).default([]),
+        authored: z.boolean().default(false),
+      })).min(1).max(8),
+    })).min(1).max(8),
+  }),
+});
+export type CourseExport = z.infer<typeof CourseExportSchema>;
 
 /* ------------------------------------------------------------------ */
 /* Error formatting — agents fix what they can read                    */

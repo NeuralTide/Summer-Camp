@@ -19,6 +19,11 @@ export function toStoredUnits(units: PlanUnit[]): Unit[] {
       title: lesson.title,
       objective: lesson.objective,
       kind: lesson.kind,
+      blueprint: lesson.blueprint ?? {
+        summary: lesson.objective,
+        keyPoints: [lesson.objective],
+        prerequisites: [],
+      },
       notes: "",
       exercises: [],
       citations: [],

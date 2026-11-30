@@ -3,9 +3,11 @@ import { z } from "zod";
 import {
   buildLessonSession,
   buildPracticeSession,
+  buildQuizSession,
   BuildConfigSchema,
   courseProgress,
   CoursePlanSchema,
+  CourseExportSchema,
   CurationModeSchema,
   emptyProgress,
   ExerciseSchema,
@@ -13,6 +15,7 @@ import {
   formatZodError,
   gradeExercise,
   LessonWriteSchema,
+  LessonExportSchema,
   msToNextHeart,
   newCard,
   PlanUnitSchema,
@@ -84,6 +87,7 @@ const AnswerSchema: z.ZodType<Answer> = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("categorize"), values: z.array(z.object({ text: z.string(), category: z.string() })) }),
   z.object({ kind: z.literal("text"), value: z.string() }),
   z.object({ kind: z.literal("selfRated"), value: z.enum(["again", "hard", "good", "easy"]) }),
+  z.object({ kind: z.literal("dontKnow") }),
 ]) as z.ZodType<Answer>;
 
 /**
@@ -268,21 +272,154 @@ export function createApp(options: AppOptions): App {
   router.post("/api/courses/:id/resume", async ({ params, body }) => {
     const course = requireCourse(store, params.id!);
     const input = parse(
-      z
-        .object({
-          driver: z.string().optional(),
-          /** "next" writes only the next unwritten unit; "all" writes the remainder. */
-          scope: z.enum(["next", "all"]).default("next"),
-        })
-        .default({}),
+      z.object({ driver: z.string().optional() }).strict().default({}),
       body ?? {},
       "resume request",
     );
     try {
-      return { job: await builder.resume(course.id, { driverId: input.driver, scope: input.scope }) };
+      return { job: await builder.resume(course.id, { driverId: input.driver }) };
     } catch (err) {
       throw new HttpError(400, (err as Error).message);
     }
+  });
+
+  /* ------------------------ portable course files ------------------------ */
+
+  router.get("/api/courses/:id/export", ({ params }) => {
+    const course = requireCourse(store, params.id!);
+    return CourseExportSchema.parse({
+      format: "metaharness.course",
+      version: 1,
+      course: {
+        title: course.title,
+        topic: course.topic,
+        description: course.description,
+        level: course.level,
+        color: course.color,
+        buildConfig: course.buildConfig,
+        researchNotes: course.researchNotes,
+        sources: course.sources,
+        units: course.units.map((unit) => ({
+          title: unit.title,
+          description: unit.description,
+          lessons: unit.lessons.map((lesson) => ({
+            title: lesson.title,
+            objective: lesson.objective,
+            kind: lesson.kind,
+            blueprint: lesson.blueprint,
+            notes: lesson.notes,
+            exercises: lesson.exercises.map(({ id: _id, ...exercise }) => ({ ...exercise, id: "" })),
+            authored: lesson.authored,
+          })),
+        })),
+      },
+    });
+  });
+
+  router.post("/api/courses/import", async ({ body }) => {
+    const input = parse(z.object({ bundle: CourseExportSchema }), body, "course import");
+    const portable = input.bundle.course;
+    const now = new Date().toISOString();
+    const allAuthored = portable.units.every((unit) => unit.lessons.every((lesson) => lesson.authored));
+    const imported: Course = {
+      id: prefixedId("crs"),
+      slug: store.uniqueSlug(slugify(portable.title) || "imported-course"),
+      title: portable.title,
+      topic: portable.topic,
+      description: portable.description,
+      level: portable.level,
+      status: allAuthored ? "ready" : "authoring",
+      curation: "manual",
+      buildConfig: portable.buildConfig,
+      color: portable.color,
+      researchNotes: portable.researchNotes,
+      sources: portable.sources,
+      claims: [],
+      units: portable.units.map((unit) => ({
+        id: prefixedId("unt", 6),
+        title: unit.title,
+        description: unit.description,
+        lessons: unit.lessons.map((lesson) => ({
+          ...lesson,
+          id: prefixedId("lsn", 6),
+          exercises: lesson.exercises.map((exercise) => ({ ...exercise, id: prefixedId("exr", 8) })) as Exercise[],
+          citations: [],
+        })),
+      })),
+      createdAt: now,
+      updatedAt: now,
+    };
+    const saved = await store.saveCourse(imported);
+    bus.emit({ type: "course.updated", course: summarize(saved) });
+    return { course: summarize(saved) };
+  });
+
+  /* ----------------------- portable lesson files ----------------------- */
+
+  router.get("/api/courses/:id/lessons/:lessonId/export", ({ params }) => {
+    const course = requireCourse(store, params.id!);
+    const found = findLesson(course, params.lessonId!);
+    if (!found) throw new HttpError(404, "Unknown lesson.");
+    if (!found.lesson.authored) throw new HttpError(409, "That lesson has not been written yet.");
+    const { title, objective, kind, blueprint, notes, exercises } = found.lesson;
+    return LessonExportSchema.parse({
+      format: "metaharness.lesson",
+      version: 1,
+      lesson: {
+        title,
+        objective,
+        kind,
+        blueprint,
+        notes,
+        // Exercise ids are local progress keys, not portable content.
+        exercises: exercises.map(({ id: _id, ...exercise }) => ({ ...exercise, id: "" })),
+      },
+    });
+  });
+
+  router.post("/api/courses/:id/lessons/import", async ({ params, body }) => {
+    const course = requireCourse(store, params.id!);
+    const input = parse(
+      z.object({ bundle: LessonExportSchema, unitId: z.string().optional() }),
+      body,
+      "lesson import",
+    );
+    if (input.bundle.lesson.exercises.length > course.buildConfig.maxExercisesPerLesson) {
+      throw new HttpError(400, `Imported lesson has more than this course's ${course.buildConfig.maxExercisesPerLesson}-exercise limit.`);
+    }
+    if (input.unitId && !course.units.some((unit) => unit.id === input.unitId)) {
+      throw new HttpError(404, "The destination unit does not exist.");
+    }
+
+    const lesson = input.bundle.lesson;
+    const imported = {
+      ...lesson,
+      id: prefixedId("lsn", 6),
+      exercises: lesson.exercises.map((exercise) => ({ ...exercise, id: prefixedId("exr", 8) })) as Exercise[],
+      citations: [],
+      authored: true,
+    };
+    const updated = await store.updateCourse(course.id, (current) => {
+      if (input.unitId) {
+        return {
+          ...current,
+          units: current.units.map((unit) => unit.id === input.unitId ? { ...unit, lessons: [...unit.lessons, imported] } : unit),
+        };
+      }
+      const existing = current.units.find((unit) => unit.title === "Imported lessons");
+      if (existing) {
+        return {
+          ...current,
+          units: current.units.map((unit) => unit.id === existing.id ? { ...unit, lessons: [...unit.lessons, imported] } : unit),
+        };
+      }
+      return {
+        ...current,
+        units: [...current.units, { id: prefixedId("unt", 6), title: "Imported lessons", description: "Lessons imported from portable files.", lessons: [imported] }],
+      };
+    });
+    bus.emit({ type: "course.updated", course: summarize(updated) });
+    return { lessonId: imported.id, course: summarize(updated) };
   });
 
   /* ------------------- authoring endpoints (used by MCP) ------------------- */
@@ -693,7 +830,6 @@ export function createApp(options: AppOptions): App {
           maxSources: 3,
           maxExercisesPerLesson: 3,
           skipResearch: false,
-          authorAhead: 0,
         }),
       });
       return { job, course: summarize(course) };
@@ -960,7 +1096,13 @@ export function createApp(options: AppOptions): App {
       z.object({
         courseId: z.string(),
         lessonId: z.string().optional(),
-        kind: z.enum(["lesson", "practice"]).default("lesson"),
+        kind: z.enum(["lesson", "practice", "quiz"]).default("lesson"),
+        quiz: z.object({
+          scope: z.enum(["course", "unit", "lesson"]).default("course"),
+          targetId: z.string().optional(),
+          limit: z.union([z.literal(5), z.literal(10), z.literal(15)]).default(10),
+          mode: z.enum(["standard", "adaptive"]).default("standard"),
+        }).optional(),
       }),
       body,
       "session request",
@@ -968,13 +1110,27 @@ export function createApp(options: AppOptions): App {
     const course = requireCourse(store, input.courseId);
     const sessionId = prefixedId("ses");
 
-    const session =
-      input.kind === "practice" || !input.lessonId
-        ? buildPracticeSession(course, store.getProgress(), sessionId)
-        : buildLessonSession(course, input.lessonId, sessionId);
+    let session;
+    if (input.kind === "quiz") {
+      const quiz = input.quiz ?? { scope: "course" as const, limit: 10 as const, mode: "standard" as const };
+      let lessonIds: string[] | undefined;
+      if (quiz.scope === "unit") {
+        const unit = course.units.find((candidate) => candidate.id === quiz.targetId);
+        if (!unit) throw new HttpError(404, "Unknown quiz unit.");
+        lessonIds = unit.lessons.map((lesson) => lesson.id);
+      } else if (quiz.scope === "lesson") {
+        if (!quiz.targetId || !findLesson(course, quiz.targetId)) throw new HttpError(404, "Unknown quiz lesson.");
+        lessonIds = [quiz.targetId];
+      }
+      session = buildQuizSession(course, store.getProgress(), sessionId, { limit: quiz.limit, mode: quiz.mode, lessonIds });
+    } else if (input.kind === "practice" || !input.lessonId) {
+      session = buildPracticeSession(course, store.getProgress(), sessionId);
+    } else {
+      session = buildLessonSession(course, input.lessonId, sessionId);
+    }
 
     if (!session) {
-      throw new HttpError(400, input.lessonId ? "That lesson has not been written yet." : "Nothing to practise yet.");
+      throw new HttpError(400, input.lessonId ? "That lesson has not been written yet." : input.kind === "quiz" ? "Nothing authored in that quiz scope yet." : "Nothing to practise yet.");
     }
 
     const active = sessions.create({
@@ -991,19 +1147,51 @@ export function createApp(options: AppOptions): App {
     const active = sessions.get(params.sid!);
     if (!active) throw new HttpError(404, "Session expired. Start the lesson again.");
 
-    const input = parse(z.object({ exerciseId: z.string(), answer: AnswerSchema }), body, "answer");
+    const input = parse(z.object({ exerciseId: z.string(), answer: AnswerSchema, note: z.string().trim().max(1000).optional() }), body, "answer");
     const course = requireCourse(store, active.courseId);
     const found = findExercise(course, input.exerciseId);
     if (!found) throw new HttpError(404, "Unknown exercise.");
     const { exercise, lessonId: owningLessonId } = found;
     if (!active.exerciseIds.includes(input.exerciseId)) throw new HttpError(400, "That exercise is not in this session.");
 
+    const dontKnow = input.answer.kind === "dontKnow";
     const result: GradeResult = gradeExercise(exercise, input.answer);
+
+    // A short answer below its declared minimum is incomplete input, not a
+    // learning failure. Return the grader's useful message but do not consume
+    // the attempt, a heart, or an SRS review; the player leaves the text editable.
+    if (exercise.type === "short_answer" && input.answer.kind === "text" && input.answer.value.trim().split(/\s+/).filter(Boolean).length < exercise.minWords) {
+      return {
+        result,
+        hearts: store.getProgress().hearts,
+        outOfHearts: false,
+        explanation: null,
+        retryable: true,
+      };
+    }
+    if (exercise.type === "match_pairs" && input.answer.kind === "pairs") {
+      const uniqueLeft = new Set(input.answer.values.map((pair) => pair.left));
+      const uniqueRight = new Set(input.answer.values.map((pair) => pair.right));
+      if (input.answer.values.length !== exercise.pairs.length || uniqueLeft.size !== exercise.pairs.length || uniqueRight.size !== exercise.pairs.length) {
+        return {
+          result: { correct: false, score: 0, feedback: "Pair every tile exactly once before checking." },
+          hearts: store.getProgress().hearts,
+          outOfHearts: false,
+          explanation: null,
+          retryable: true,
+        };
+      }
+    }
 
     const isRetry = active.attempted.has(input.exerciseId);
     active.attempted.add(input.exerciseId);
     if (result.correct && !isRetry) active.firstTryCorrect.add(input.exerciseId);
     if (!result.correct) active.wrongCount += 1;
+    if (dontKnow) active.dontKnowCount += 1;
+    if (active.kind === "quiz" && input.note) active.notes.push(input.note);
+    if (!result.correct) {
+      for (const tag of exercise.tags) active.missedTags.set(tag, (active.missedTags.get(tag) ?? 0) + 1);
+    }
 
     // The lesson the exercise actually belongs to, not the session's lesson: a
     // practice session has none, and this used to fall back to the *exercise*
@@ -1019,7 +1207,7 @@ export function createApp(options: AppOptions): App {
       const existing = p.cards[exercise.id] ?? newCard(exercise.id, active.courseId, lessonId);
       const cards = { ...p.cards, [exercise.id]: reviewCard(existing, result.score) };
       let next = { ...p, cards };
-      if (!result.correct && !config.unlimitedHearts && exercise.type !== "flashcard") {
+      if (active.kind !== "quiz" && !result.correct && !config.unlimitedHearts && exercise.type !== "flashcard") {
         next = loseHeart(next);
       }
       heartsLeft = next.hearts;
@@ -1038,6 +1226,7 @@ export function createApp(options: AppOptions): App {
       hearts: heartsLeft,
       outOfHearts: heartsLeft <= 0 && !config.unlimitedHearts,
       explanation: exercise.explanation ?? null,
+      dontKnow,
     };
   });
 
@@ -1064,7 +1253,7 @@ export function createApp(options: AppOptions): App {
       xpAwarded = outcome.xpAwarded;
       crownEarned = outcome.crownEarned;
       await store.updateProgress(() => outcome.progress);
-    } else {
+    } else if (active.kind === "practice") {
       // Practice pays per card reviewed rather than per lesson completed.
       //
       // Awarded directly rather than by running completeLesson against a
@@ -1102,7 +1291,7 @@ export function createApp(options: AppOptions): App {
     // Finishing a lesson may have brought the next unit into range. Fire and
     // forget: the authoring is for a unit the learner has not reached, and
     // nothing on this response depends on it.
-    void builder.ensureAuthoredAhead(active.courseId).catch(() => {});
+    if (active.kind === "lesson") void builder.ensureAuthoredAhead(active.courseId).catch(() => {});
 
     return {
       score,
@@ -1114,6 +1303,10 @@ export function createApp(options: AppOptions): App {
       passed: score >= RULES.passThreshold,
       progress: publicProgress(after),
       view: courseProgress(course, after),
+      kind: active.kind,
+      dontKnowCount: active.dontKnowCount,
+      weakTags: [...active.missedTags.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([tag]) => tag),
+      reflectionNotes: active.notes,
     };
   });
 

@@ -153,7 +153,6 @@ export function provenanceFixture(): { course: Course; archive: ArchivedSource }
       maxSources: 1,
       maxExercisesPerLesson: 3,
       skipResearch: true,
-      authorAhead: 0,
     },
     createdAt: now,
     updatedAt: now,

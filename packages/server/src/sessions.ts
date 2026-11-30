@@ -17,6 +17,9 @@ export interface ActiveSession {
   firstTryCorrect: Set<string>;
   attempted: Set<string>;
   wrongCount: number;
+  dontKnowCount: number;
+  missedTags: Map<string, number>;
+  notes: string[];
   startedAt: number;
   completedAt?: number;
 }
@@ -38,6 +41,9 @@ export class SessionRegistry {
       firstTryCorrect: new Set(),
       attempted: new Set(),
       wrongCount: 0,
+      dontKnowCount: 0,
+      missedTags: new Map(),
+      notes: [],
       startedAt: Date.now(),
     };
     this.sessions.set(session.id, session);

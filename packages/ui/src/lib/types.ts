@@ -15,14 +15,19 @@ export interface BuildConfig {
   maxSources: number;
   maxExercisesPerLesson: number;
   skipResearch: boolean;
-  /** Units kept written ahead of the learner; 0 writes the whole course up front. */
-  authorAhead?: number;
 }
 
 export interface PlanLesson {
   title: string;
   objective: string;
   kind: LessonStub["kind"];
+  blueprint?: LessonBlueprint;
+}
+
+export interface LessonBlueprint {
+  summary: string;
+  keyPoints: string[];
+  prerequisites: string[];
 }
 
 export interface PlanUnit {
@@ -107,9 +112,29 @@ export interface LessonStub {
   title: string;
   objective: string;
   kind: "concept" | "practice" | "checkpoint";
+  blueprint: LessonBlueprint;
   authored: boolean;
   exerciseCount: number;
   hasNotes: boolean;
+}
+
+export interface LessonBundle {
+  format: "metaharness.lesson";
+  version: 1;
+  lesson: {
+    title: string;
+    objective: string;
+    kind: LessonStub["kind"];
+    blueprint: LessonBlueprint;
+    notes: string;
+    exercises: unknown[];
+  };
+}
+
+export interface CourseBundle {
+  format: "metaharness.course";
+  version: 1;
+  course: Record<string, unknown>;
 }
 
 export interface UnitStub {
@@ -246,7 +271,7 @@ export type ExerciseType = PlayableExercise["type"];
 
 export interface Session {
   id: string;
-  kind: "lesson" | "practice";
+  kind: "lesson" | "practice" | "quiz";
   courseId: string;
   courseTitle: string;
   courseColor: string;
@@ -265,7 +290,8 @@ export type Answer =
   | { kind: "order"; values: string[] }
   | { kind: "categorize"; values: Array<{ text: string; category: string }> }
   | { kind: "text"; value: string }
-  | { kind: "selfRated"; value: "again" | "hard" | "good" | "easy" };
+  | { kind: "selfRated"; value: "again" | "hard" | "good" | "easy" }
+  | { kind: "dontKnow" };
 
 export interface GradeResult {
   correct: boolean;
@@ -281,6 +307,9 @@ export interface AnswerResponse {
   hearts: number;
   outOfHearts: boolean;
   explanation: string | null;
+  dontKnow?: boolean;
+  /** The answer was incomplete and can be edited without consuming an attempt. */
+  retryable?: boolean;
 }
 
 export interface CompleteResponse {
@@ -293,6 +322,10 @@ export interface CompleteResponse {
   passed: boolean;
   progress: Progress;
   view: CourseProgressView;
+  kind?: Session["kind"];
+  dontKnowCount?: number;
+  weakTags?: string[];
+  reflectionNotes?: string[];
 }
 
 export interface WeakArea {

@@ -20,7 +20,9 @@
     "dev": "npm run dev -w @metaharness/server",
     "dev:ui": "npm run dev -w @metaharness/ui",
     "start": "node packages/server/dist/bin.js",
+    "standalone:mcp": "node packages/mcp/dist/standalone.js",
     "seed": "node packages/server/dist/seed.js",
+    "test": "npm test -w @metaharness/core && npm test -w @metaharness/server",
     "typecheck": "tsc -b packages/core packages/harness packages/mcp packages/server"
   },
   "devDependencies": {

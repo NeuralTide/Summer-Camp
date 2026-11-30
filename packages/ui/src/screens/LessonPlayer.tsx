@@ -39,6 +39,8 @@ export function LessonPlayer({ session, hearts: initialHearts, unlimitedHearts, 
   const [error, setError] = useState<string | null>(null);
   const [grading, setGrading] = useState(false);
   const [outOfHearts, setOutOfHearts] = useState(false);
+  const [quizNote, setQuizNote] = useState("");
+  const quiz = session.kind === "quiz";
 
   const answerGetter = useRef<(() => Answer) | null>(null);
   const [hasAnswer, setHasAnswer] = useState(false);
@@ -60,6 +62,7 @@ export function LessonPlayer({ session, hearts: initialHearts, unlimitedHearts, 
   const registerAnswer = (getter: (() => Answer) | null) => {
     answerGetter.current = getter;
     setHasAnswer(getter !== null);
+    if (getter) setError(null);
   };
 
   const check = async () => {
@@ -68,7 +71,11 @@ export function LessonPlayer({ session, hearts: initialHearts, unlimitedHearts, 
     setSubmitting(true);
     setError(null);
     try {
-      const res = await api.answer(session.id, exercise.id, answer);
+      const res = await api.answer(session.id, exercise.id, answer, quiz ? quizNote.trim() || undefined : undefined);
+      if (res.retryable) {
+        setError(res.result.feedback);
+        return;
+      }
       setVerdict(res.result.correct ? "correct" : "wrong");
       setGrade(res.result);
       setExplanation(res.explanation);
@@ -82,11 +89,29 @@ export function LessonPlayer({ session, hearts: initialHearts, unlimitedHearts, 
     }
   };
 
+  const markDontKnow = async () => {
+    if (!exercise || submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await api.answer(session.id, exercise.id, { kind: "dontKnow" }, quizNote.trim() || undefined);
+      setVerdict("wrong");
+      setGrade(res.result);
+      setExplanation(res.explanation);
+      setHearts(res.hearts);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't submit that answer. Check your connection and try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const advance = async () => {
     setVerdict(null);
     setGrade(null);
     setExplanation(null);
     setGrading(false);
+    setQuizNote("");
     registerAnswer(null);
 
     if (step + 1 < steps) {
@@ -131,7 +156,7 @@ export function LessonPlayer({ session, hearts: initialHearts, unlimitedHearts, 
       {/* Outside .player__body so it survives moving between the reading page
           and the exercises — a question asked on step 1 is still worth having
           an answer to on step 4. */}
-      <LessonChat courseId={session.courseId} lessonId={session.lessonId} lessonTitle={session.lessonTitle} />
+      {!quiz && <LessonChat courseId={session.courseId} lessonId={session.lessonId} lessonTitle={session.lessonTitle} />}
 
       <div className="player__top">
         <button className="btn btn--icon btn--ghost" onClick={onExit} aria-label="Close lesson">
@@ -159,7 +184,9 @@ export function LessonPlayer({ session, hearts: initialHearts, unlimitedHearts, 
           ))}
         </div>
 
-        {unlimitedHearts ? (
+        {quiz ? (
+          <div className="faint" style={{ minWidth: 62, textAlign: "right", fontSize: 12 }}>Quiz</div>
+        ) : unlimitedHearts ? (
           <div style={{ width: 38 }} />
         ) : (
           <div className="btn btn--icon btn--ghost" style={{ color: "var(--flame)" }}>
@@ -188,15 +215,34 @@ export function LessonPlayer({ session, hearts: initialHearts, unlimitedHearts, 
               <SourcedNotes courseId={session.courseId} lessonId={session.lessonId} html={notesHtml} />
             </div>
           ) : exercise ? (
-            <ExercisePlayer
-              key={exercise.id}
-              exercise={exercise}
-              verdict={verdict}
-              detail={grade?.detail}
-              correctAnswer={grade?.correctAnswer}
-              registerAnswer={registerAnswer}
-              disabled={submitting}
-            />
+            <>
+              <ExercisePlayer
+                key={exercise.id}
+                exercise={exercise}
+                verdict={verdict}
+                detail={grade?.detail}
+                correctAnswer={grade?.correctAnswer}
+                registerAnswer={registerAnswer}
+                disabled={submitting}
+              />
+              {quiz && !verdict && (
+                <div style={{ marginTop: 22 }}>
+                  <label className="field-label" htmlFor="quiz-note">Reasoning note (optional)</label>
+                  <textarea
+                    id="quiz-note"
+                    className="textarea"
+                    rows={2}
+                    placeholder="What are you thinking or unsure about?"
+                    value={quizNote}
+                    onChange={(event) => setQuizNote(event.target.value)}
+                    disabled={submitting}
+                  />
+                  <button className="btn btn--flat btn--sm" style={{ marginTop: 8 }} onClick={() => void markDontKnow()} disabled={submitting}>
+                    I don't know
+                  </button>
+                </div>
+              )}
+            </>
           ) : null}
 
           {error && <div className="notice" style={{ marginTop: 18 }}>{error}</div>}
@@ -208,7 +254,7 @@ export function LessonPlayer({ session, hearts: initialHearts, unlimitedHearts, 
           <div className="verdict__card">
             <div className="verdict__title">
               {verdict === "correct" ? <IconCheck size={17} /> : <IconCross size={17} />}
-              {verdict === "correct" ? "Correct!" : "Not quite"}
+              {verdict === "correct" ? "Correct!" : grade.feedback.includes("knowledge gap") ? "Knowledge gap noted" : "Not quite"}
             </div>
             <div className="verdict__detail">
               {grade.feedback}

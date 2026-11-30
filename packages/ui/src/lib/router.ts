@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 export type Route =
   | { name: "library" }
   | { name: "build" }
+  | { name: "transfer" }
   | { name: "course"; courseId: string }
   | { name: "settings" }
   | { name: "profile" };
@@ -15,6 +16,7 @@ export type Route =
 export function parseRoute(pathname: string): Route {
   const parts = pathname.split("/").filter(Boolean);
   if (parts[0] === "build") return { name: "build" };
+  if (parts[0] === "transfer") return { name: "transfer" };
   if (parts[0] === "settings") return { name: "settings" };
   if (parts[0] === "profile") return { name: "profile" };
   if (parts[0] === "course" && parts[1]) return { name: "course", courseId: parts[1] };
@@ -27,6 +29,8 @@ export function routeToPath(route: Route): string {
       return "/build";
     case "settings":
       return "/settings";
+    case "transfer":
+      return "/transfer";
     case "profile":
       return "/profile";
     case "course":

@@ -19,8 +19,9 @@ export function MatchPairs({ exercise, verdict, detail, registerAnswer, disabled
   }, [exercise.id]);
 
   useEffect(() => {
-    // The learner may believe a pair is right when it isn't; submitting is what checks.
-    registerAnswer(matched.length > 0 ? () => ({ kind: "pairs", values: matched }) : null);
+    // A partial matching cannot be graded meaningfully: every left and right
+    // belongs exactly once, so keep Check disabled until the board is complete.
+    registerAnswer(matched.length === exercise.lefts.length ? () => ({ kind: "pairs", values: matched }) : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matched]);
 
@@ -58,6 +59,11 @@ export function MatchPairs({ exercise, verdict, detail, registerAnswer, disabled
     setMatched((prev) => prev.filter((m) => m.left !== left));
   };
 
+  const unmatchRight = (right: string) => {
+    if (disabled || verdict) return;
+    setMatched((prev) => prev.filter((m) => m.right !== right));
+  };
+
   // Grading is per-pair (see core's match_pairs detail, keyed "left → right"), so
   // the blanket exercise verdict is not enough to colour each tile correctly.
   const verdictFor = (left: string): "correct" | "wrong" | undefined => {
@@ -69,7 +75,11 @@ export function MatchPairs({ exercise, verdict, detail, registerAnswer, disabled
   };
 
   return (
-    <div className="pairs">
+    <div>
+      <div className="faint" style={{ fontSize: 12.5, marginBottom: 10 }}>
+        Choose one tile from each side · {matched.length}/{exercise.lefts.length} paired
+      </div>
+      <div className="pairs">
       <div className="pairs__col">
         {exercise.lefts.map((left) => {
           const pairedWith = matched.find((m) => m.left === left)?.right;
@@ -101,11 +111,13 @@ export function MatchPairs({ exercise, verdict, detail, registerAnswer, disabled
               return left ? verdictFor(left) : undefined;
             })()}
             disabled={disabled || Boolean(verdict)}
-            onClick={() => clickRight(right)}
+            onClick={() => (matchedRights.has(right) && !verdict ? unmatchRight(right) : clickRight(right))}
+            title={matchedRights.has(right) ? "Tap to change this pairing" : undefined}
           >
             {right}
           </button>
         ))}
+      </div>
       </div>
     </div>
   );

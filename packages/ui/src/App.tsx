@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
-import { IconGear, IconHome, IconPlus, IconUser } from "./components/Icons";
+import { IconGear, IconHome, IconSparkle, IconTransfer, IconUser } from "./components/Icons";
 import { IconBook as IconLibrary } from "./components/Icons";
 import { api } from "./lib/api";
 import { parseRoute, useRouter } from "./lib/router";
 import { useEvents } from "./lib/useEvents";
 import { BuildScreen } from "./screens/BuildScreen";
-import { CourseScreen } from "./screens/CourseScreen";
+import { CourseScreen, type QuizConfig } from "./screens/CourseScreen";
 import { LessonPlayer } from "./screens/LessonPlayer";
 import { LibraryScreen } from "./screens/LibraryScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { ResultsScreen } from "./screens/ResultsScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
+import { TransferScreen } from "./screens/TransferScreen";
 import type { AppConfig, AppEvent, BuildJob, CompleteResponse, CourseSummary, DriverStatus, Progress, Session } from "./lib/types";
 
 interface Bootstrap {
@@ -111,6 +112,12 @@ export default function App() {
     setSession(s);
   };
 
+  const startQuiz = async (courseId: string, courseColor: string, quiz: QuizConfig) => {
+    const { session: s } = await api.startSession({ courseId, kind: "quiz", quiz });
+    setSessionCourseColor(courseColor);
+    setSession(s);
+  };
+
   const finishSession = (res: CompleteResponse) => {
     setSession(null);
     setResult(res);
@@ -149,6 +156,16 @@ export default function App() {
           />
         )}
 
+        {route.name === "transfer" && (
+          <TransferScreen
+            courses={state.courses}
+            onImported={(course) => {
+              void load();
+              openCourse(course);
+            }}
+          />
+        )}
+
         {route.name === "course" && (
           <CourseScreen
             key={route.courseId}
@@ -161,6 +178,10 @@ export default function App() {
             onStartPractice={() => {
               const course = state.courses.find((c) => c.id === route.courseId);
               void startPractice(route.courseId, course?.color ?? "#769826");
+            }}
+            onStartQuiz={(quiz) => {
+              const course = state.courses.find((c) => c.id === route.courseId);
+              void startQuiz(route.courseId, course?.color ?? "#769826", quiz);
             }}
             onDeleted={() => navigate({ name: "library" })}
             onBack={() => navigate({ name: "library" })}
@@ -234,12 +255,20 @@ function Shell({
             Home
           </button>
           <button className="nav-item" data-nav="build" aria-current={route === "build" ? "page" : undefined} onClick={() => onNavigate({ name: "build" })}>
-            <IconPlus size={19} />
+            {/* A sparkle, not a plus: this does not add an empty row, it sets an
+                agent researching and writing a whole course. Two sizes smaller
+                than its neighbours because it is a filled shape among stroked
+                outlines and matches them optically at 17, not at 19. */}
+            <IconSparkle size={17} />
             Create
           </button>
           <button className="nav-item" data-nav="library" aria-current={route === "library" ? "page" : undefined} onClick={() => onNavigate({ name: "library" })}>
             <IconLibrary size={19} />
             Courses
+          </button>
+          <button className="nav-item" data-nav="transfer" aria-current={route === "transfer" ? "page" : undefined} onClick={() => onNavigate({ name: "transfer" })}>
+            <IconTransfer size={19} />
+            Import / Export
           </button>
           <button className="nav-item" data-nav="profile" aria-current={route === "profile" ? "page" : undefined} onClick={() => onNavigate({ name: "profile" })}>
             <IconUser size={19} />

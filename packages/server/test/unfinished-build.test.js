@@ -105,12 +105,12 @@ test("resume refuses a course with nothing left to write, before spawning anythi
   assert.match(body.detail ?? body.error ?? "", /already written/i);
 });
 
-test("resume rejects a scope it does not understand", async (t) => {
+test("resume rejects the removed whole-course scope", async (t) => {
   const ctx = await bootApp();
   t.after(() => ctx.cleanup());
 
   await ctx.store.updateCourse(ctx.course.id, (c) => withOutcome(c, 3, 0));
 
-  const { status } = await ctx.call("POST", `/api/courses/${ctx.course.id}/resume`, { scope: "everything" });
-  assert.equal(status, 400, "an unknown scope must not fall through to writing the whole course");
+  const { status } = await ctx.call("POST", `/api/courses/${ctx.course.id}/resume`, { scope: "all" });
+  assert.equal(status, 400, "the old all scope must not fall through to writing the whole course");
 });

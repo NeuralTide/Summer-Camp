@@ -13,8 +13,16 @@ interface Props {
   progress: Progress;
   onStartLesson: (lessonId: string) => void;
   onStartPractice: () => void;
+  onStartQuiz: (config: QuizConfig) => void;
   onDeleted: () => void;
   onBack: () => void;
+}
+
+export interface QuizConfig {
+  scope: "course" | "unit" | "lesson";
+  targetId?: string;
+  limit: 5 | 10 | 15;
+  mode: "standard" | "adaptive";
 }
 
 function todayKey(): string {
@@ -43,7 +51,7 @@ const PHASE_LABEL: Record<BuildPhase, string> = {
 
 type Tab = "path" | "about";
 
-export function CourseScreen({ courseId, progress, onStartLesson, onStartPractice, onDeleted, onBack }: Props) {
+export function CourseScreen({ courseId, progress, onStartLesson, onStartPractice, onStartQuiz, onDeleted, onBack }: Props) {
   const [data, setData] = useState<ViewState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [log, setLog] = useState<BuildLogEntry[]>([]);
@@ -144,9 +152,9 @@ export function CourseScreen({ courseId, progress, onStartLesson, onStartPractic
     };
   }, [ready]);
 
-  const resume = async (scope: "next" | "all") => {
+  const resume = async () => {
     try {
-      await api.resume(courseId, scope);
+      await api.resume(courseId);
       await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't resume authoring.");
@@ -248,16 +256,9 @@ export function CourseScreen({ courseId, progress, onStartLesson, onStartPractic
                     </>
                   )}
                 </span>
-                {/* A unit at a time by default: writing everything at once is
-                    what exhausted the agent in the first place. */}
-                <button className="btn btn--sm" onClick={() => resume("next")}>
-                  Write next unit
+                <button className="btn btn--sm" onClick={resume}>
+                  Write next lesson
                 </button>
-                {unwritten > 1 && (
-                  <button className="btn btn--sm btn--ghost" onClick={() => resume("all")}>
-                    Write all {unwritten}
-                  </button>
-                )}
               </div>
             )}
 
@@ -295,24 +296,29 @@ export function CourseScreen({ courseId, progress, onStartLesson, onStartPractic
           </div>
         </div>
 
-        <CourseRail progress={progress} view={view} planning={course.status === "planning"} onStartPractice={onStartPractice} />
+        <CourseRail course={course} progress={progress} view={view} planning={course.status === "planning"} onStartPractice={onStartPractice} onStartQuiz={onStartQuiz} />
       </div>
     </div>
   );
 }
 
 function CourseRail({
+  course,
   progress,
   view,
   planning,
   onStartPractice,
+  onStartQuiz,
 }: {
+  course: CourseTree;
   progress: Progress;
   view: CourseProgressView;
   planning: boolean;
   onStartPractice: () => void;
+  onStartQuiz: (config: QuizConfig) => void;
 }) {
   const todayXp = progress.dailyXp[todayKey()] ?? 0;
+  const [quizOpen, setQuizOpen] = useState(false);
 
   return (
     <aside className="course-rail">
@@ -373,7 +379,78 @@ function CourseRail({
         </div>
       )}
 
+      {!planning && course.authoredCount > 0 && (
+        <div className="card rail-card">
+          <div className="eyebrow" style={{ marginBottom: 10 }}>Quiz</div>
+          <p className="faint" style={{ fontSize: 13, margin: "0 0 12px" }}>
+            Test a lesson, unit, or the whole course. No hearts or crowns.
+          </p>
+          <button className="btn btn--primary btn--sm" style={{ width: "100%" }} onClick={() => setQuizOpen(true)}>
+            <IconTrophy size={15} /> Quiz me
+          </button>
+        </div>
+      )}
+
+      {quizOpen && <QuizSetup course={course} onClose={() => setQuizOpen(false)} onStart={onStartQuiz} />}
+
     </aside>
+  );
+}
+
+function QuizSetup({ course, onClose, onStart }: { course: CourseTree; onClose: () => void; onStart: (config: QuizConfig) => void }) {
+  const authoredUnits = course.units
+    .map((unit) => ({ ...unit, lessons: unit.lessons.filter((lesson) => lesson.authored) }))
+    .filter((unit) => unit.lessons.length > 0);
+  const [scope, setScope] = useState<QuizConfig["scope"]>("course");
+  const [targetId, setTargetId] = useState("");
+  const [limit, setLimit] = useState<QuizConfig["limit"]>(10);
+  const [mode, setMode] = useState<QuizConfig["mode"]>("standard");
+
+  const targets = scope === "unit"
+    ? authoredUnits.map((unit) => ({ id: unit.id, label: unit.title }))
+    : scope === "lesson"
+      ? authoredUnits.flatMap((unit) => unit.lessons.map((lesson) => ({ id: lesson.id, label: `${unit.title} › ${lesson.title}` })))
+      : [];
+  const chosen = scope === "course" ? undefined : targetId || targets[0]?.id;
+
+  return (
+    <div className="report-scrim" onClick={onClose}>
+      <div className="card report-card" onClick={(event) => event.stopPropagation()}>
+        <div className="eyebrow" style={{ marginBottom: 4 }}>Build a quiz</div>
+        <h2 style={{ margin: "0 0 16px" }}>What should it cover?</h2>
+        <label className="field-label">Scope</label>
+        <select className="select" value={scope} onChange={(event) => { setScope(event.target.value as QuizConfig["scope"]); setTargetId(""); }}>
+          <option value="course">Whole course</option>
+          <option value="unit">One unit</option>
+          <option value="lesson">One lesson</option>
+        </select>
+        {scope !== "course" && (
+          <select className="select" style={{ marginTop: 8 }} value={chosen} onChange={(event) => setTargetId(event.target.value)}>
+            {targets.map((target) => <option key={target.id} value={target.id}>{target.label}</option>)}
+          </select>
+        )}
+        <label className="field-label" style={{ marginTop: 14 }}>Questions</label>
+        <div style={{ display: "flex", gap: 8 }}>
+          {([5, 10, 15] as const).map((count) => (
+            <button key={count} className={limit === count ? "btn btn--sm btn--primary" : "btn btn--sm"} onClick={() => setLimit(count)}>{count}</button>
+          ))}
+        </div>
+        <label className="field-label" style={{ marginTop: 14 }}>Selection</label>
+        <select className="select" value={mode} onChange={(event) => setMode(event.target.value as QuizConfig["mode"])}>
+          <option value="standard">Standard — mixed questions</option>
+          <option value="adaptive">Adaptive — weak and unseen areas first</option>
+        </select>
+        <p className="faint" style={{ fontSize: 12.5, lineHeight: 1.5 }}>
+          Uses existing course questions, so starting a quiz spends no agent compute. Results update review scheduling but never consume hearts or unlock lessons.
+        </p>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="btn btn--flat" onClick={onClose}>Cancel</button>
+          <button className="btn btn--primary" style={{ flex: 1 }} onClick={() => { onClose(); onStart({ scope, targetId: chosen, limit, mode }); }} disabled={scope !== "course" && !chosen}>
+            Start quiz
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

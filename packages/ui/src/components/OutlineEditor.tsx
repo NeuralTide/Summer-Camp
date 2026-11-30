@@ -25,7 +25,7 @@ function unitsFromCourse(course: CourseTree): PlanUnit[] {
   return course.units.map((u) => ({
     title: u.title,
     description: u.description,
-    lessons: u.lessons.map((l) => ({ title: l.title, objective: l.objective, kind: l.kind })),
+    lessons: u.lessons.map((l) => ({ title: l.title, objective: l.objective, kind: l.kind, blueprint: l.blueprint })),
   }));
 }
 
