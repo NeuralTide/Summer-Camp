@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata: shown by GNOME Software, KDE Discover and Flathub. -->
+<component type="desktop-application">
+  <id>io.github.neuraltide.SummerCamp</id>
+  <name>Summer Camp</name>
+  <summary>Build and study courses with the coding agent you already have</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.neuraltide">
+    <name>NeuralTide</name>
+  </developer>
+  <description>
+    <p>
+      Ask Summer Camp about anything and it interviews you for a minute, then
+      builds a full course: units, lessons, notes and exercises you answer, on
+      a path you work down with XP, streaks and spaced repetition.
+    </p>
+    <p>
+      It has no API key. It drives whichever agent CLI is installed on your
+      machine (Claude Code, Codex, Cursor or Gemini), so course generation is
+      spent from the subscription you already pay for. Courses are plain JSON
+      files in your home directory.
+    </p>
+    <p>
+      Courses are AI-generated and have not been reviewed by a subject expert.
+    </p>
+  </description>
+  <launchable type="desktop-id">summer-camp.desktop</launchable>
+  <url type="homepage">https://github.com/NeuralTide/Summer-Camp</url>
+  <url type="bugtracker">https://github.com/NeuralTide/Summer-Camp/issues</url>
+  <categories>
+    <category>Education</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>summer-camp</binary>
+  </provides>
+  <releases>
+    <release version="0.1.0" date="2026-11-29"/>
+  </releases>
+</component>

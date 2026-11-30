@@ -1,0 +1,15 @@
+#!/bin/sh
+# Entry point of the Summer Camp AppImage.
+#
+# Replaces the generic AppRun that cargo-packager/linuxdeploy ship, which
+# exports PYTHONHOME, PYTHONPATH, PERLLIB, QT_PLUGIN_PATH, LD_LIBRARY_PATH and
+# more pointing into the AppImage. Those leak into every agent CLI the app
+# spawns (and every tool those agents run), and PYTHONHOME alone breaks any
+# Python they start. The binary finds its bundled libraries through its
+# RUNPATH ($ORIGIN/../lib, set by linuxdeploy), so it needs none of them.
+#
+# The AppImage runtime sets $APPIMAGE (the .AppImage file's path) and $APPDIR
+# (the temporary mount); the app uses $APPIMAGE when it must name its own
+# executable somewhere that outlives this process.
+HERE=$(dirname "$(readlink -f "$0")")
+exec "$HERE/usr/bin/summer-camp" "$@"

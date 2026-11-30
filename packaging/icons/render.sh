@@ -10,11 +10,6 @@ mkdir -p png
 for s in 16 24 32 48 64 128 256 512 1024; do
   rsvg-convert -w "$s" -h "$s" "$src" -o "png/${s}x${s}.png"
 done
-# Retina variants cargo-packager picks up for the macOS bundle.
-cp png/32x32.png png/16x16@2x.png
-cp png/64x64.png png/32x32@2x.png
-cp png/256x256.png png/128x128@2x.png
-cp png/512x512.png png/256x256@2x.png
 
 python3 - <<'PY'
 from PIL import Image
