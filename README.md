@@ -32,6 +32,26 @@ The harness layer is deliberately generic. Adding a driver is one file — see
 `packages/harness/src/drivers/` — and the app degrades gracefully to whatever a
 given CLI can do, rather than requiring a specific vendor.
 
+## Install
+
+The web app below is the current release. A native desktop app (Rust/GPUI,
+see [docs/rust-rewrite.md](docs/rust-rewrite.md)) is being built alongside it
+and ships as installers on the
+[Releases page](https://github.com/NeuralTide/Summer-Camp/releases). It is an
+early preview: it reads the same `~/.metaharness` courses but does not yet
+generate them.
+
+| Platform | Download | Notes |
+| --- | --- | --- |
+| Linux (x86_64) | `summer-camp_<version>_x86_64.AppImage` | `chmod +x` it and run. Works on any distro with glibc 2.35+ and a Vulkan driver. |
+| Debian / Ubuntu | `summer-camp_<version>_amd64.deb` | `sudo apt install ./summer-camp_<version>_amd64.deb` |
+| Windows 10/11 (x64) | `Summer Camp_<version>_x64-setup.exe` or `.msi` | The setup.exe installs for your user only, without admin rights. Unsigned builds trigger SmartScreen: choose *More info → Run anyway*. |
+| macOS 10.15.7+ (Apple Silicon and Intel) | `Summer Camp_<version>_universal.dmg` | Drag *Summer Camp* to Applications. If the build is not notarized, macOS blocks the first launch; open *System Settings → Privacy & Security* and choose *Open Anyway*. |
+
+`SHA256SUMS.txt` on each release lists the checksums. Whichever you
+install, you still need one of the agent CLIs below. To build the installers
+yourself, see [Packaging](docs/rust-rewrite.md#packaging).
+
 ## Requirements
 
 - **Node 20+**
@@ -151,6 +171,7 @@ should know which is which:
 | Instrument Sans (`packages/ui/src/fonts/`) | SIL Open Font License 1.1 — see `InstrumentSans-OFL.txt` beside it |
 | IBM Plex Sans / Mono | SIL Open Font License 1.1, via `@fontsource` |
 | KaTeX fonts | MIT, via `katex` |
+| App icon (`packaging/icons/`) | MIT, drawn for this project |
 | Scenery art (`packages/ui/src/assets/scenery/*.svg`) | **generated with Higgsfield; redistribution terms unresolved** |
 
 That last row is a genuine open question, not boilerplate. Resolve it or replace

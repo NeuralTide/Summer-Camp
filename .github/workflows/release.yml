@@ -1,0 +1,198 @@
+name: Release
+
+# Push a tag `vX.Y.Z` matching [workspace.package].version to build every
+# installer and attach them to a draft GitHub release. Run it by hand
+# (workflow_dispatch) to build the installers as workflow artifacts only.
+#
+# Optional signing secrets (each platform ships unsigned when absent):
+#   macOS:   APPLE_SIGNING_IDENTITY, APPLE_CERTIFICATE (base64 .p12),
+#            APPLE_CERTIFICATE_PASSWORD; notarization additionally needs
+#            APPLE_ID, APPLE_PASSWORD (app-specific), APPLE_TEAM_ID.
+#   Windows: WINDOWS_CERTIFICATE (base64 .pfx), WINDOWS_CERTIFICATE_PASSWORD.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PACKAGER_VERSION: 0.11.8
+
+jobs:
+  version:
+    name: Check version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: packaging/sync-version.sh --check
+      - id: v
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Packager.toml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match workspace version $version"
+            exit 1
+          fi
+
+  linux:
+    name: Linux (deb, AppImage, tarball)
+    needs: version
+    # Oldest supported runner, so the binary's glibc floor stays low (2.35).
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: packaging/linux/install-build-deps.sh
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-packager@${{ env.CARGO_PACKAGER_VERSION }}
+      - run: cargo build --release --locked -p camp-app
+      - run: cargo packager --config Packager.toml --release --formats deb,appimage
+      - run: packaging/linux/repack-appimage.sh target/packager/*.AppImage
+      - name: Tarball
+        run: |
+          name=summer-camp-${{ needs.version.outputs.version }}-x86_64-linux
+          mkdir -p "dist/$name"
+          cp target/release/summer-camp LICENSE README.md "dist/$name/"
+          tar -C dist -czf "target/packager/$name.tar.gz" "$name"
+      - name: Smoke test
+        run: |
+          ar t target/packager/*.deb
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE"/target/packager/*.AppImage --appimage-extract >/dev/null)
+          test -x "$RUNNER_TEMP/squashfs-root/usr/bin/summer-camp"
+          grep -q 'exec "$HERE/usr/bin/summer-camp"' "$RUNNER_TEMP/squashfs-root/AppRun"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            target/packager/*.deb
+            target/packager/*.AppImage
+            target/packager/*.tar.gz
+          if-no-files-found: error
+
+  windows:
+    name: Windows (NSIS, MSI)
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-packager@${{ env.CARGO_PACKAGER_VERSION }}
+      # GPUI compiles its HLSL shaders with fxc.exe from the Windows SDK in
+      # release builds; point it at the newest SDK on the runner.
+      - name: Locate fxc.exe
+        shell: pwsh
+        run: |
+          $fxc = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\fxc.exe' |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+          if (-not $fxc) { throw 'fxc.exe not found; install the Windows 10/11 SDK' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+      - run: cargo build --release --locked -p camp-app
+      - name: Configure signing
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: ./packaging/windows/configure.ps1
+      - run: cargo packager --config Packager.toml --release --formats nsis,wix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            target/packager/*.exe
+            target/packager/*.msi
+          if-no-files-found: error
+
+  macos:
+    name: macOS (universal .app, .dmg)
+    needs: version
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-packager@${{ env.CARGO_PACKAGER_VERSION }}
+      - name: Build universal binary
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '10.15'
+        run: |
+          cargo build --release --locked -p camp-app --target aarch64-apple-darwin
+          cargo build --release --locked -p camp-app --target x86_64-apple-darwin
+          mkdir -p target/universal-apple-darwin/release
+          lipo -create -output target/universal-apple-darwin/release/summer-camp \
+            target/aarch64-apple-darwin/release/summer-camp \
+            target/x86_64-apple-darwin/release/summer-camp
+          lipo -info target/universal-apple-darwin/release/summer-camp
+      - name: Configure signing
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: packaging/macos/configure.sh
+      - name: Package
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          # Empty secrets arrive as empty strings; cargo-packager only checks
+          # presence, so drop them rather than half-configure notarization.
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            [[ -n "${!v}" ]] || unset "$v"
+          done
+          cargo packager --config Packager.toml --release \
+            --target universal-apple-darwin \
+            --binaries-dir target/universal-apple-darwin/release \
+            --formats app,dmg
+          codesign --verify --deep --strict --verbose=2 target/packager/*.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: target/packager/*.dmg
+          if-no-files-found: error
+
+  publish:
+    name: Draft GitHub release
+    if: github.ref_type == 'tag'
+    needs: [version, linux, windows, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: Summer Camp ${{ needs.version.outputs.version }}
+          files: dist/*
+          generate_release_notes: true

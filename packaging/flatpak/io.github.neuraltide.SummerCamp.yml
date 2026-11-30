@@ -1,0 +1,59 @@
+# Flatpak manifest for Summer Camp. EXPERIMENTAL: not built by CI.
+#
+# Repackages the Linux release tarball rather than building from source
+# (a source build needs flatpak-cargo-generator's offline crate list).
+# Before building, set the url and sha256 below to a published release:
+#
+#   flatpak-builder --user --install --force-clean build-flatpak \
+#     packaging/flatpak/io.github.neuraltide.SummerCamp.yml
+#   flatpak run io.github.neuraltide.SummerCamp
+#
+# Known limitation: the app runs agent CLIs (claude, codex, ...) that live
+# on the host, outside the sandbox. That needs the harness to launch them
+# through `flatpak-spawn --host` when /.flatpak-info exists (hence the
+# org.freedesktop.Flatpak talk-name below), and the MCP command it hands
+# them must be `flatpak run --command=summer-camp io.github.neuraltide.SummerCamp mcp`
+# because /app/bin is not visible from the host. Until the harness does both,
+# this build can browse and study courses but cannot generate them.
+id: io.github.neuraltide.SummerCamp
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: summer-camp
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --share=network
+  - --socket=pulseaudio
+  # Same data directory as every other build.
+  - --filesystem=~/.metaharness:create
+  # Run agent CLIs on the host with flatpak-spawn --host.
+  - --talk-name=org.freedesktop.Flatpak
+modules:
+  - name: summer-camp
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 summer-camp /app/bin/summer-camp
+      - install -Dm644 summer-camp.svg /app/share/icons/hicolor/scalable/apps/io.github.neuraltide.SummerCamp.svg
+      - |
+        sed -e 's/{{name}}/Summer Camp/' -e 's/{{exec}}/summer-camp/' \
+            -e 's/{{icon}}/io.github.neuraltide.SummerCamp/' summer-camp.desktop.hbs \
+          | install -Dm644 /dev/stdin /app/share/applications/io.github.neuraltide.SummerCamp.desktop
+      - |
+        sed 's|<launchable type="desktop-id">summer-camp.desktop</launchable>|<launchable type="desktop-id">io.github.neuraltide.SummerCamp.desktop</launchable>|' \
+            io.github.neuraltide.SummerCamp.metainfo.xml \
+          | install -Dm644 /dev/stdin /app/share/metainfo/io.github.neuraltide.SummerCamp.metainfo.xml
+    sources:
+      - type: archive
+        # Set to the release you are packaging.
+        url: https://github.com/NeuralTide/Summer-Camp/releases/download/v0.1.0/summer-camp-0.1.0-x86_64-linux.tar.gz
+        sha256: 0000000000000000000000000000000000000000000000000000000000000000
+        only-arches: [x86_64]
+      - type: file
+        path: ../icons/summer-camp.svg
+      - type: file
+        path: ../linux/summer-camp.desktop.hbs
+      - type: file
+        path: ../linux/io.github.neuraltide.SummerCamp.metainfo.xml
