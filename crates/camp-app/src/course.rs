@@ -299,7 +299,7 @@ impl CampApp {
 
         match tab {
             CourseTab::Path if course.status == CourseStatus::Reviewing => {
-                stack = stack.child(self.outline_review(&course, cx));
+                stack = stack.child(self.outline_editor(&course, cx));
             }
             CourseTab::Path if !course.units.is_empty() => {
                 let course_id = id.to_owned();
@@ -401,54 +401,6 @@ impl CampApp {
             );
         }
         log
-    }
-
-    /// While a course awaits review, the path is replaced by its outline.
-    fn outline_review(&self, course: &Course, cx: &Context<Self>) -> Div {
-        let mut outline = card()
-            .child(eyebrow("Review the outline").mb(css(6.0)))
-            .child(faint(
-                "Nothing is written until you approve. Edit titles and objectives first if the plan is off.",
-                13.0,
-            ));
-        for (u, unit) in course.units.iter().enumerate() {
-            outline = outline.child(
-                div()
-                    .mt(css(16.0))
-                    .child(
-                        div()
-                            .font_family(font::DISPLAY)
-                            .font_weight(gpui::FontWeight::SEMIBOLD)
-                            .child(format!("Unit {} · {}", u + 1, unit.title)),
-                    )
-                    .children(unit.lessons.iter().map(|l| {
-                        div()
-                            .mt(css(6.0))
-                            .pl(css(14.0))
-                            .text_size(css(13.5))
-                            .child(div().child(l.title.clone()))
-                            .child(faint(l.objective.clone(), 12.5))
-                    })),
-            );
-        }
-        let edit = course.id.clone();
-        let approve = course.id.clone();
-        outline.child(
-            div()
-                .flex()
-                .gap(css(8.0))
-                .mt(css(18.0))
-                .child(Button::new("edit-outline", "Edit outline").on_click(cx.listener(
-                    move |this, _, w, cx| this.dispatch(Action::Outline(edit.clone()), w, cx),
-                )))
-                .child(
-                    Button::new("approve-outline", "Approve & write first lesson")
-                        .variant(Variant::Primary)
-                        .on_click(cx.listener(move |this, _, w, cx| {
-                            this.dispatch(Action::Resume(approve.clone(), false), w, cx)
-                        })),
-                ),
-        )
     }
 
     fn about_tab(&self, course: &Course, cx: &Context<Self>) -> Div {

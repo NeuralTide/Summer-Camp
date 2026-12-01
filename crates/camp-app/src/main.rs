@@ -9,6 +9,7 @@ mod home;
 mod interactive;
 mod lecture;
 mod library;
+mod outline;
 mod player;
 mod profile;
 mod results;

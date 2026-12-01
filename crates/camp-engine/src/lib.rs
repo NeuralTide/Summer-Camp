@@ -132,6 +132,39 @@ impl Engine {
             Ok(())
         })
     }
+    /// Replace a reviewing course's units and sources, as the TS
+    /// `PATCH /api/courses/:id/outline` does. Status stays `reviewing`;
+    /// approving is a separate build start.
+    pub fn save_outline(
+        &self,
+        id: &str,
+        units: Vec<camp_core::PlanUnit>,
+        sources: Vec<camp_core::Source>,
+    ) -> Result<Course> {
+        let course = self.course(id)?;
+        if course.status != CourseStatus::Reviewing {
+            return Err(EngineError::invalid(format!(
+                "Course status is \"{}\", not \"reviewing\" — the outline can't be edited right now.",
+                format!("{:?}", course.status).to_lowercase()
+            )));
+        }
+        let mut plan = CoursePlan {
+            title: course.title.clone(),
+            description: course.description.clone(),
+            level: course.level,
+            color: course.color.clone(),
+            units,
+            sources,
+        };
+        plan.check()
+            .map_err(|e| EngineError::validation("outline", e))?;
+        let plan = build_config::enforce_build_config(plan, &course.build_config)?;
+        self.update(&course.id, |c| {
+            c.sources = plan.sources;
+            c.units = build_config::to_stored_units(&plan.units);
+            Ok(())
+        })
+    }
     pub fn write_lesson(
         &self,
         id: &str,

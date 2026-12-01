@@ -32,4 +32,5 @@ for page in home library build transfer profile settings course lesson exercise 
 # A fixture with one lesson holding every exercise type, so each renders once.
 cp -r "$(dirname "$0")/smoke-data" "$work/fixture"
 for n in 0 1 2 3 4 5 6 7 8 9; do run "$work/fixture" "exercise:$n"; done
+run "$work/fixture" "course:course-review"
 exit $status

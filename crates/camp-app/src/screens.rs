@@ -56,8 +56,6 @@ impl CampApp {
             Page::Nav(Route::Profile)=>unreachable!("handled in screen()"),
             Page::Nav(Route::Settings)=>unreachable!("handled in screen()"),
             Page::Course(_)=>unreachable!("handled in screen()"),
-            Page::Outline(id)=>stack().child(title("Review the outline")).child(paragraph("Edit the unit and lesson titles, objectives, and blueprints below, then save before authoring begins."))
-                .child(self.fields["outline"].clone()).child(row().child(self.button("save-outline","Save outline",Action::SaveOutline(id.clone()),cx)).child(self.button("cancel-outline","Back",Action::Open(id.clone()),cx))).into_any_element(),
             Page::Player=>unreachable!("rendered full-screen"),
             Page::Results=>unreachable!("rendered full-screen"),
             Page::Sources(id)=>self.sources(id,cx).into_any_element(),
@@ -246,7 +244,6 @@ impl gpui::Render for CampApp {
             Page::Course(_)
             | Page::Player
             | Page::Results
-            | Page::Outline(_)
             | Page::Sources(_)
             | Page::SourceClaim(_, _)
             | Page::Widget

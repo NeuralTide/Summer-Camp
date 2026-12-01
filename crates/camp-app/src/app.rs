@@ -1,6 +1,6 @@
 use camp_core::store::{AppConfig, default_data_dir};
 use camp_core::{
-    Answer, CoursePlan, Progress, Session, SessionKind,
+    Answer, Progress, Session, SessionKind,
     time,
 };
 use camp_engine::{
@@ -23,7 +23,6 @@ pub enum Page {
     Course(String),
     Player,
     Results,
-    Outline(String),
     Sources(String),
     SourceClaim(String, String),
     Widget,
@@ -57,8 +56,6 @@ pub enum Action {
     BuildIt,
     Resume(String, bool),
     Cancel(String),
-    Outline(String),
-    SaveOutline(String),
     Delete(String),
     ConfirmDelete(String),
     Import,
@@ -175,6 +172,7 @@ pub struct CampApp {
     pub quiz_setup: Option<crate::course::QuizSetup>,
     pub archiving: Option<crate::course::Archiving>,
     pub chat_open: bool,
+    pub outline: Option<crate::outline::OutlineDraft>,
     /// When the results confetti started.
     pub confetti_at: Option<std::time::Instant>,
     pub reporting: bool,
@@ -187,6 +185,7 @@ pub struct CampApp {
 fn start_page(courses: &[camp_core::store::CourseSummary]) -> Page {
     let route = match std::env::var("CAMP_START_PAGE").as_deref() {
         Ok("course") if !courses.is_empty() => return Page::Course(courses[0].id.clone()),
+        Ok(other) if other.starts_with("course:") => return Page::Course(other[7..].to_owned()),
         Ok("library") => Route::Library,
         Ok("build") => Route::Build,
         Ok("transfer") => Route::Transfer,
@@ -246,7 +245,6 @@ impl CampApp {
                 false,
                 config.author_concurrency.to_string(),
             ),
-            ("outline", "Course outline JSON", true, String::new()),
             ("report", "What looks incorrect?", true, String::new()),
             (
                 "reflection",
@@ -392,12 +390,14 @@ impl CampApp {
             quiz_setup: None,
             archiving: None,
             chat_open: false,
+            outline: None,
             confetti_at: None,
             reporting: false,
             report_result: None,
             sfx: Sfx::new(),
         };
         app.smoke_start(cx);
+        app.ensure_outline(cx);
         app
     }
     /// `CAMP_START_PAGE=lesson` / `exercise` opens the first written lesson
@@ -582,6 +582,7 @@ impl CampApp {
             }
         if changed {
             self.refresh();
+            self.ensure_outline(cx);
             cx.notify();
         }
     }
@@ -604,6 +605,7 @@ impl CampApp {
             self.sfx.play(Cue::Error);
         }
         self.refresh();
+        self.ensure_outline(cx);
         cx.notify();
     }
     fn act(&mut self, action: Action, _window: &mut Window, cx: &mut Context<Self>) -> Result<()> {
@@ -669,42 +671,6 @@ impl CampApp {
                 engine.start_build(&id, None, all)?;
             }
             Action::Cancel(id) => self.engine()?.cancel_job(&id),
-            Action::Outline(id) => {
-                let course = self.engine()?.course(&id)?;
-                let plan = CoursePlan {
-                    title: course.title,
-                    description: course.description,
-                    level: course.level,
-                    color: course.color,
-                    units: course
-                        .units
-                        .into_iter()
-                        .map(|u| camp_core::PlanUnit {
-                            title: u.title,
-                            description: u.description,
-                            lessons: u
-                                .lessons
-                                .into_iter()
-                                .map(|l| camp_core::PlanLesson {
-                                    title: l.title,
-                                    objective: l.objective,
-                                    kind: l.kind,
-                                    blueprint: Some(l.blueprint),
-                                })
-                                .collect(),
-                        })
-                        .collect(),
-                    sources: course.sources,
-                };
-                let json = serde_json::to_string_pretty(&plan)?;
-                self.fields["outline"].update(cx, |f, cx| f.set_text(json, cx));
-                self.page = Page::Outline(id);
-            }
-            Action::SaveOutline(id) => {
-                self.engine()?
-                    .plan(&id, serde_json::from_str(&self.field("outline", cx))?)?;
-                self.page = Page::Course(id);
-            }
             Action::Delete(id) => self.confirm_delete = Some(id),
             Action::ConfirmDelete(id) => {
                 self.engine()?.delete_course(&id)?;

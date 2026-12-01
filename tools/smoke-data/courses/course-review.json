@@ -1,0 +1,57 @@
+{
+ "id": "course-review",
+ "slug": "review",
+ "title": "Outline review course",
+ "topic": "Reviewing",
+ "description": "",
+ "level": "beginner",
+ "status": "reviewing",
+ "curation": "review",
+ "buildConfig": {
+  "maxUnits": 3,
+  "maxLessonsPerUnit": 3,
+  "maxSources": 4,
+  "maxExercisesPerLesson": 5,
+  "skipResearch": true
+ },
+ "color": "#769826",
+ "units": [
+  {
+   "id": "unit-r1",
+   "title": "Foundations",
+   "description": "Start here",
+   "lessons": [
+    {
+     "id": "lesson-r1",
+     "title": "First idea",
+     "objective": "Name the idea",
+     "kind": "concept",
+     "notes": "",
+     "exercises": [],
+     "citations": [],
+     "authored": false
+    },
+    {
+     "id": "lesson-r2",
+     "title": "Checkpoint",
+     "objective": "Check it",
+     "kind": "checkpoint",
+     "notes": "",
+     "exercises": [],
+     "citations": [],
+     "authored": false
+    }
+   ]
+  }
+ ],
+ "sources": [
+  {
+   "title": "A source",
+   "url": "https://example.invalid/a"
+  }
+ ],
+ "claims": [],
+ "researchNotes": "",
+ "createdAt": "2026-11-30T00:00:00.000Z",
+ "updatedAt": "2026-11-30T00:00:00.000Z"
+}
