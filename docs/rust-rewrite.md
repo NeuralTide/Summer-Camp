@@ -12,8 +12,8 @@ data directory (`~/.metaharness`) in the meantime.
 | `crates/camp-core` | `packages/core` schema, grading, srs, progress, store | Ported, including lesson/practice/quiz sessions, source archives, quote location and provenance. |
 | `crates/camp-theme` | the `:root` tokens in `packages/ui/src/styles/app.css` | Ported. Component-level values are ported with each component. |
 | `crates/camp-engine` | `packages/server`, `packages/mcp` | Course lifecycle, study sessions, grading, prompts, import/export, authoring jobs with cancellation and per-build driver/model/effort overrides, the setup interview, the developer fixture and probe, and the MCP server (`summer-camp mcp`). |
-| `crates/camp-app` | `packages/ui` | Ported to match the web screens: Library, Build (setup interview), Transfer, Profile, Settings, Course (path map, build log, rail, quiz setup, About tab with source archiving), and the lesson player shell (full-screen, progress pills, reading page, verdict, report dialog, out-of-hearts). Working but not yet restyled: the nine exercise inputs, Results, Home, the outline editor, the sources/claim pages and the tutor dock. |
-| `crates/camp-ui` | shared web components | Component library: fonts, SVG icons, buttons, cards, controls, input, overlays, sidebar, markdown (inline styling, links, tables, `$…$`/`$$…$$` maths kept in the text flow, `.article--compact`) and native TeX via latex_rust. The gallery and parity binaries are still placeholders. |
+| `crates/camp-app` | `packages/ui` | Every web screen is ported: Library, Build (setup interview), Transfer, Profile, Settings, Course (path map, build log, rail, quiz setup, About tab, outline editor), the lesson player with all nine exercise types, the tutor dock (streamed replies) and source viewer, and Results. Home is new: a chat-first page with a Continue card, replacing the web app's jump to the last course. Sources/claims, lecture and widget pages are native additions. |
+| `crates/camp-ui` | shared web components | Component library: fonts, SVG icons, buttons, cards, controls, input, overlays, sidebar, markdown (inline styling, links, tables, `$…$`/`$$…$$` maths kept in the text flow, `.article--compact`) and native TeX via latex_rust; the course map (FieldPath) and confetti. The gallery and parity binaries are minimal. |
 | `crates/camp-harness` | `packages/harness` | CLI drivers, discovery, process streaming and cancellation; fake-CLI integration tests. Not yet connected to the desktop app. |
 | `crates/camp-voice` | local voice teacher | Audio, local service discovery, STT/TTS clients, optional local LLM, turn-taking and streaming speech. Not yet connected to the desktop app. |
 | `crates/camp-widgets` | agent-authored interactions | Typed widget/lecture specs, validation, Rhai sandbox and playback state. Native rendering remains to be connected. |
@@ -265,26 +265,39 @@ All optional; each platform ships unsigned when its secrets are absent.
 
 ## Verifying the native app
 
-- `cargo test --workspace` covers core, engine (including a fake-CLI
-  interview and authoring run), harness, voice, widgets, graph and UI parsing.
-- `tools/smoke-pages.sh` opens every top-level screen of a debug build on a
-  private Xvfb display against a copy of `~/.metaharness` and fails on any
-  panic or logged error. `CAMP_START_PAGE=<home|library|build|transfer|profile|settings>`
-  opens a screen directly (`course` opens the first course; `lesson` and
-  `exercise` start the first written lesson); `RUST_LOG=info` turns on logging.
+- `cargo test --workspace` covers core, engine (fake-CLI interview,
+  authoring and streamed replies; provenance; outline saving; the smoke
+  fixture), harness, voice, widgets, graph and UI logic (markdown parsing,
+  word-bank shuffle checked against the JS, course map geometry).
+- `tools/smoke-pages.sh` opens screens of a debug build on a private Xvfb
+  display and fails on any panic or logged error: every top-level screen
+  against a copy of `~/.metaharness`, then `tools/smoke-data` (a lesson with
+  every exercise type, a course awaiting review) for each exercise, the
+  outline editor, sources, results, the source viewer and the tutor dock.
+  `CAMP_START_PAGE` selects the screen: `home`, `library`, `build`,
+  `transfer`, `profile`, `settings`, `course`, `course:<id>`,
+  `sources:<id>`, `lesson`, `exercise:<n>`, `results`, `quiz-results`,
+  `provenance`, `docks`, `tutor`. `RUST_LOG=info` turns on logging.
 - Screenshots do not work this way: GPUI under Xvfb with Mesa's software
   Vulkan (lavapipe) presents black frames, even for a bare window. Pixel
   parity needs a real compositor (for example headless sway plus grim),
-  which is not set up yet.
+  which is not set up yet. Nothing has been compared to the web app by eye.
+
+## Remaining differences from the web app
+
+- No screenshot comparison yet (above), so spacing and type are ported from
+  the CSS but unverified on screen.
+- Animations are mostly absent: the drifting suggestion row, the tray
+  slide, button lift on hover, the course head fading on scroll, unit signs
+  sticking while scrolling.
+- The source viewer shows the archive's text with the quote marked, not
+  the archived page itself (the web app's iframe).
+- The Windows executable has no embedded icon (see Packaging gaps).
 
 ## Next steps
 
-1. Restyle the remaining pieces to match the web app: the nine exercise
-   inputs (`packages/ui/src/components/exercises`), Results, Home, the
-   outline editor, SourcedNotes provenance hovers, the LessonChat dock.
-   Course map gaps: checkpoint diamonds, sticky unit signs, callout tail.
-2. A screenshot-diff harness on a headless compositor.
-3. Connect voice, widgets and lectures beyond their current entry points.
+1. Headless compositor and a screenshot-diff harness, then fix what it shows.
+2. Manual testing of voice on each platform; connect voice to the player.
 
 Voice and sound share cpal 0.18.2 so Cargo can link one ALSA implementation.
 Voice's `device` feature can be disabled for device-free use, but real
