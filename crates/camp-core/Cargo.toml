@@ -12,6 +12,7 @@ chrono.workspace = true
 rand.workspace = true
 unicode-normalization.workspace = true
 thiserror.workspace = true
+regex = "1"
 
 [dev-dependencies]
 tempfile.workspace = true

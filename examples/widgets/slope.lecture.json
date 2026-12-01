@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "title": "Slope and intercept",
+  "widgets": {
+    "line": {
+      "version": 1,
+      "title": "Explore a straight line",
+      "description": "Change slope and intercept, then move a point along the line.",
+      "state": {
+        "a": {
+          "type": "number",
+          "init": 1.0,
+          "min": -3.0,
+          "max": 3.0
+        },
+        "b": {
+          "type": "number",
+          "init": 0.0,
+          "min": -3.0,
+          "max": 3.0
+        },
+        "x": {
+          "type": "number",
+          "init": 1.0,
+          "min": -3.0,
+          "max": 3.0
+        }
+      },
+      "script": "fn line(x) { a*x+b }",
+      "handlers": {
+        "reset": "a = 1.0; b = 0.0; x = 1.0;"
+      },
+      "root": {
+        "type": "stack",
+        "children": [
+          {
+            "type": "markdown",
+            "text": "## A straight line\n\nAdjust the controls to explore $y=ax+b$."
+          },
+          {
+            "type": "slider",
+            "bind": "a",
+            "label": "Slope",
+            "min": -3,
+            "max": 3,
+            "step": 0.25
+          },
+          {
+            "type": "stepper",
+            "bind": "b",
+            "label": "Intercept",
+            "min": -3,
+            "max": 3,
+            "step": 0.5
+          },
+          {
+            "type": "plot",
+            "x": {
+              "min": -4,
+              "max": 4,
+              "label": "x"
+            },
+            "y": {
+              "min": -6,
+              "max": 6,
+              "label": "y"
+            },
+            "layers": [
+              {
+                "type": "function",
+                "fn": "line",
+                "color": "accent"
+              },
+              {
+                "type": "handle",
+                "x": "x",
+                "y": "=line(x)",
+                "label": "Point"
+              }
+            ]
+          },
+          {
+            "type": "readout",
+            "label": "Value at the point",
+            "value": "=line(x)"
+          },
+          {
+            "type": "button",
+            "label": "Reset",
+            "on": "reset"
+          }
+        ]
+      }
+    }
+  },
+  "segments": [
+    {
+      "id": "intro",
+      "type": "narration",
+      "text": "A straight line can be described by its slope and intercept. The slope tells you how much y changes when x increases by one.",
+      "widget": "line",
+      "cues": [
+        {
+          "at": 1,
+          "set": {
+            "a": 2.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "explore",
+      "type": "widget",
+      "widget": "line",
+      "say": "Try changing the slope and intercept. Continue when you are ready."
+    },
+    {
+      "id": "check",
+      "type": "check",
+      "check": {
+        "kind": "prediction",
+        "prompt": "For y = 2x, how much does y increase when x increases by one?",
+        "check": {
+          "kind": "number",
+          "answer": 2,
+          "tolerance": 0.01
+        }
+      },
+      "onWrong": {
+        "do": "recap",
+        "segments": [
+          "recap"
+        ]
+      }
+    },
+    {
+      "id": "recap",
+      "detour": true,
+      "type": "narration",
+      "text": "With a slope of two, every step of one along x raises y by two. Try the question again.",
+      "widget": "line"
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "points": [
+        "Slope controls the rate of change.",
+        "Intercept gives the value when x is zero."
+      ]
+    }
+  ]
+}

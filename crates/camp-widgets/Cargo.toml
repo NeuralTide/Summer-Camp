@@ -1,0 +1,16 @@
+[package]
+name = "camp-widgets"
+description = "Agent-authored interactive widgets and lectures for Summer Camp: declarative spec, validator and sandboxed behaviour runtime."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+camp-core = { path = "../camp-core" }
+camp-theme = { path = "../camp-theme" }
+serde.workspace = true
+serde_json.workspace = true
+serde_path_to_error = "0.1"
+indexmap = { version = "2", features = ["serde"] }
+schemars = { version = "1", features = ["indexmap2"] }
+rhai = { version = "1.23", default-features = false, features = ["std", "sync", "no_time", "no_module", "no_custom_syntax"] }

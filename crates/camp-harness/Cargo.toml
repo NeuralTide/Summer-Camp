@@ -1,0 +1,21 @@
+[package]
+name = "camp-harness"
+description = "Runs agent CLIs (Claude Code, Codex, Cursor, Gemini, custom) headlessly and streams their events."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+regex = "1"
+async-trait = "0.1"
+tokio = { version = "1", features = ["process", "io-util", "time", "sync", "macros", "rt-multi-thread"] }
+tokio-util = "0.7"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile.workspace = true

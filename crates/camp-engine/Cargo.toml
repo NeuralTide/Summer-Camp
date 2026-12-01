@@ -1,0 +1,27 @@
+[package]
+name = "camp-engine"
+description = "Summer Camp's backend as a library: courses, sessions, grading, authoring jobs, sources and the agent IPC endpoint."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+camp-core = { path = "../camp-core" }
+camp-graph = { path = "../camp-graph" }
+axum = "0.8"
+open = "5"
+camp-harness = { path = "../camp-harness" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+regex = "1"
+flume = "0.11"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "time", "sync", "macros", "fs", "io-std"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[[bin]]
+name = "camp-mcp"
+path = "src/bin/mcp.rs"

@@ -12,6 +12,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use serde::{Deserialize, Serialize};
 
+pub use crate::archive::ArchivedSource;
 use crate::ids::short_id;
 use crate::progress::Progress;
 use crate::schema::{Course, CourseLevel, CourseStatus};
@@ -66,25 +67,6 @@ impl Default for AppConfig {
             dev_mode: false,
         }
     }
-}
-
-/// One archived document. `ok: false` records a source that could not be captured.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ArchivedSource {
-    pub id: String,
-    pub url: String,
-    pub title: String,
-    pub fetched_at: String,
-    /// Readable text, whitespace-normalised. Empty when `ok` is false.
-    pub text: String,
-    /// The page's own HTML, scripts stripped, so the viewer can show the document itself.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub html: Option<String>,
-    pub ok: bool,
-    /// Learner-facing reason the archive is missing.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub failure: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

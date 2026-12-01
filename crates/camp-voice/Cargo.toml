@@ -1,0 +1,28 @@
+[package]
+name = "camp-voice"
+description = "Voice teacher plumbing for Summer Camp: optional local LLM, speech-to-text and text-to-speech servers, audio I/O, turn-taking and a streaming speech pipeline."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["device"]
+# Real audio devices through cpal. Without it the crate still builds and every
+# pipeline piece runs against the `AudioSource` / `AudioSink` traits.
+device = ["dep:cpal"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+tokio-util = "0.7"
+futures-util = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "multipart", "rustls-tls"] }
+bytes = "1"
+flume = "0.11"
+cpal = { version = "0.18.2", optional = true }
+
+[dev-dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net"] }

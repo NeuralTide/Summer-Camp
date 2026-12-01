@@ -21,3 +21,11 @@ tempfile = "3"
 # Linux; current libc only has ENODATA there. Drop when gpui moves off it.
 [patch.crates-io]
 xattr = { path = "patches/xattr" }
+
+# Full debuginfo made the dev binary ~700 MB and the link run out of memory and
+# disk. Line tables keep backtraces readable; dependencies carry none.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

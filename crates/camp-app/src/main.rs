@@ -1,131 +1,79 @@
-//! Summer Camp desktop app.
-//!
-//! Status: shell only. The sidebar is ported from app.css; the main pane is a
-//! placeholder list of courses read through `camp_core::Store` until the
-//! library and course screens are ported.
-
-mod pressable;
-mod sidebar;
+//! Summer Camp's native application. No web server or Node runtime is needed.
+use gpui::AppContext;
+mod app;
+mod build;
+mod course;
+mod exercise;
+mod interactive;
+mod lecture;
+mod library;
+mod player;
+mod profile;
+mod screens;
+mod settings;
+mod transfer;
 mod style;
-
-use std::borrow::Cow;
-
-use camp_core::store::{CourseSummary, Store, default_data_dir};
-use camp_theme::{Rgba, color, font, layout, radius, shadow};
-use gpui::{
-    App, Application, Bounds, Context, FontWeight, Window, WindowBounds, WindowOptions, div, prelude::*, px, size,
-};
-
-use sidebar::{Route, sidebar};
-use style::{css, len};
-
-/// Static instances of the web app's variable Instrument Sans at the weights
-/// app.css uses. GPUI's Linux text stack does not read a variable font's
-/// weight axis, so each weight ships as its own face.
-const FONTS: [&[u8]; 4] = [
-    include_bytes!("../assets/fonts/instrument-sans-400.ttf"),
-    include_bytes!("../assets/fonts/instrument-sans-500.ttf"),
-    include_bytes!("../assets/fonts/instrument-sans-600.ttf"),
-    include_bytes!("../assets/fonts/instrument-sans-700.ttf"),
-];
-
-struct CampApp {
-    route: Route,
-    courses: Vec<CourseSummary>,
-    load_error: Option<String>,
-}
-
-impl CampApp {
-    fn new() -> Self {
-        match Store::open(default_data_dir()) {
-            Ok(store) => Self { route: Route::Library, courses: store.list_courses(), load_error: None },
-            Err(e) => Self { route: Route::Library, courses: Vec::new(), load_error: Some(e.to_string()) },
+mod voice;
+mod widget_svg;
+use gpui::{App, Application, Bounds, WindowBounds, WindowOptions, px, size};
+use std::sync::Arc;
+/// Minimal stderr logger for GPUI's and our `log` output. `RUST_LOG` sets the
+/// level (error, warn, info, debug, trace); the default is `warn`.
+struct StderrLog;
+impl log::Log for StderrLog {
+    fn enabled(&self, m: &log::Metadata) -> bool {
+        m.level() <= log::max_level()
+    }
+    fn log(&self, r: &log::Record) {
+        if self.enabled(r.metadata()) {
+            eprintln!("[{} {}] {}", r.level(), r.target(), r.args());
         }
     }
-
-    fn course_card(c: &CourseSummary) -> impl IntoElement {
-        let accent = Rgba::from_hex(&c.color).unwrap_or(color::OLIVE);
-        div()
-            .flex()
-            .items_center()
-            .gap(css(14.0))
-            .p(css(16.0))
-            .mb(css(14.0))
-            .rounded(len(radius::LG))
-            .bg(style::color(color::PAPER_RAISED))
-            .shadow(style::shadows(&shadow::PLANK).into_iter().rev().collect())
-            .child(div().size(css(28.0)).flex_none().rounded(len(radius::SM)).bg(style::color(accent)))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .child(
-                        div()
-                            .font_family(font::DISPLAY)
-                            .font_weight(FontWeight(600.0))
-                            .text_size(css(17.0))
-                            .child(c.title.clone()),
-                    )
-                    .child(
-                        div()
-                            .text_size(css(13.0))
-                            .text_color(style::color(color::INK_SOFT))
-                            .child(format!("{} of {} lessons written", c.authored_count, c.lesson_count)),
-                    ),
-            )
+    fn flush(&self) {}
+}
+fn init_log() {
+    let level = std::env::var("RUST_LOG")
+        .ok()
+        .and_then(|l| l.parse().ok())
+        .unwrap_or(log::LevelFilter::Warn);
+    if log::set_logger(&StderrLog).is_ok() {
+        log::set_max_level(level);
     }
 }
-
-impl Render for CampApp {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let handle = cx.entity().downgrade();
-        let select = move |route: Route, cx: &mut App| {
-            let _ = handle.update(cx, |this, cx| {
-                this.route = route;
-                cx.notify();
-            });
-        };
-
-        div()
-            .flex()
-            .size_full()
-            .bg(style::color(color::PAPER))
-            .font_family(font::BODY)
-            .text_size(css(15.5))
-            .text_color(style::color(color::INK))
-            .child(sidebar(select))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .min_w_0()
-                    .p(len(layout::GUTTER))
-                    .child(
-                        div()
-                            .font_family(font::DISPLAY)
-                            .font_weight(FontWeight(600.0))
-                            .text_size(css(28.0))
-                            .mb(css(18.0))
-                            .child(self.route.label()),
-                    )
-                    .children(self.load_error.clone().map(|e| div().text_color(style::color(color::WRONG)).child(e)))
-                    .children(self.courses.iter().map(Self::course_card)),
-            )
-    }
-}
-
 fn main() {
-    Application::new().run(|cx: &mut App| {
-        cx.text_system()
-            .add_fonts(FONTS.iter().map(|f| Cow::Borrowed(*f)).collect())
-            .expect("bundled font failed to load");
-        let bounds = Bounds::centered(None, size(px(1440.0), px(960.0)), cx);
-        cx.open_window(
-            WindowOptions { window_bounds: Some(WindowBounds::Windowed(bounds)), ..Default::default() },
-            |_, cx| cx.new(|_| CampApp::new()),
-        )
-        .expect("failed to open window");
-        cx.activate(true);
-    });
+    init_log();
+    let runtime = Arc::new(
+        tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .expect("async runtime"),
+    );
+    if std::env::args().nth(1).as_deref() == Some("mcp") {
+        if let Err(e) = runtime.block_on(camp_engine::mcp::stdio()) {
+            eprintln!("MCP: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    Application::new()
+        .with_assets(camp_ui::Assets)
+        .run(move |cx: &mut App| {
+            camp_ui::init(cx);
+            let bounds = Bounds::centered(None, size(px(1440.0), px(960.0)), cx);
+            let runtime = runtime.clone();
+            cx.open_window(
+                WindowOptions {
+                    app_id: Some("summer-camp".into()),
+                    titlebar: Some(gpui::TitlebarOptions {
+                        title: Some("Summer Camp".into()),
+                        ..Default::default()
+                    }),
+                    window_bounds: Some(WindowBounds::Windowed(bounds)),
+                    ..Default::default()
+                },
+                move |_, cx| cx.new(|cx| app::CampApp::new(runtime, cx)),
+            )
+            .expect("open window");
+            cx.activate(true);
+        });
 }

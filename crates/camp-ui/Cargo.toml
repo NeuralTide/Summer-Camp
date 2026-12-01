@@ -1,0 +1,26 @@
+[package]
+name = "camp-ui"
+description = "Summer Camp's native component library: fonts, icons, components and rich text, ported from the web app's stylesheet."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "gallery"
+path = "src/bin/gallery.rs"
+
+[[bin]]
+name = "parity"
+path = "src/bin/parity.rs"
+
+[dependencies]
+camp-theme = { path = "../camp-theme" }
+gpui = "0.2.2"
+anyhow = "1"
+rust-embed = "8"
+pulldown-cmark = { version = "0.13", default-features = false }
+unicode-segmentation = "1"
+smallvec = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+latex-rust = { version = "3.0.3", default-features = false }

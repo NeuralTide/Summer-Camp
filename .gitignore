@@ -8,6 +8,7 @@ dist/
 # Local editor / agent state. .claude/settings.json is shared config and is
 # tracked; settings.local.json is per-machine and is not.
 .claude/settings.local.json
+.claude/worktrees/
 
 # Third-party agent skills, installed from higgsfield-ai/skills by the skill
 # tooling rather than authored here. They are 110 files of someone else's

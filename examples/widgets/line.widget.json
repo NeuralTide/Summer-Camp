@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "title": "Explore a straight line",
+  "description": "Change slope and intercept, then move a point along the line.",
+  "state": {
+    "a": {
+      "type": "number",
+      "init": 1.0,
+      "min": -3.0,
+      "max": 3.0
+    },
+    "b": {
+      "type": "number",
+      "init": 0.0,
+      "min": -3.0,
+      "max": 3.0
+    },
+    "x": {
+      "type": "number",
+      "init": 1.0,
+      "min": -3.0,
+      "max": 3.0
+    }
+  },
+  "script": "fn line(x) { a*x+b }",
+  "handlers": {
+    "reset": "a = 1.0; b = 0.0; x = 1.0;"
+  },
+  "root": {
+    "type": "stack",
+    "children": [
+      {
+        "type": "markdown",
+        "text": "## A straight line\n\nAdjust the controls to explore $y=ax+b$."
+      },
+      {
+        "type": "slider",
+        "bind": "a",
+        "label": "Slope",
+        "min": -3,
+        "max": 3,
+        "step": 0.25
+      },
+      {
+        "type": "stepper",
+        "bind": "b",
+        "label": "Intercept",
+        "min": -3,
+        "max": 3,
+        "step": 0.5
+      },
+      {
+        "type": "plot",
+        "x": {
+          "min": -4,
+          "max": 4,
+          "label": "x"
+        },
+        "y": {
+          "min": -6,
+          "max": 6,
+          "label": "y"
+        },
+        "layers": [
+          {
+            "type": "function",
+            "fn": "line",
+            "color": "accent"
+          },
+          {
+            "type": "handle",
+            "x": "x",
+            "y": "=line(x)",
+            "label": "Point"
+          }
+        ]
+      },
+      {
+        "type": "readout",
+        "label": "Value at the point",
+        "value": "=line(x)"
+      },
+      {
+        "type": "button",
+        "label": "Reset",
+        "on": "reset"
+      }
+    ]
+  }
+}

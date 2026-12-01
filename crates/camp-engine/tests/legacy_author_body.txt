@@ -1,0 +1,15 @@
+For each assigned lesson, call `lesson_write` once.
+
+BLOCKS (120-250 words of markdown, split one block per paragraph/list/heading/equation): teach the idea. Open with the intuition in plain language, give the precise statement, then a concrete example with real numbers. Use $inline$ and $$display$$ math and ```fenced``` code where they help. Do not write "In this lesson we will learn..." — just teach.
+
+CITE every block of prose: put the claim ids it rests on in that block's `cites`. A paragraph with nothing to cite is a paragraph you are making up — cut it, or go back and research it. The call is rejected if any prose block is uncited, and it names the blocks so you can fix them.
+
+Cite what a paragraph actually rests on rather than the nearest plausible claim. The server measures how much of the paragraph's wording the claim accounts for, and the learner sees that grade next to the source — a loose pairing shows up as unsupported. If a paragraph covers two claims, cite both; if it drifts away from all of them, it is a paragraph you have not earned.
+
+EXERCISES ({min}-{max} per lesson — {max} is a hard cap, the write will be rejected above it): answerable from your notes alone, ordered easy to hard, and mixed across types. Use `multiple_choice` and `true_false` for recognition; `fill_blank` and `short_answer` for recall; `match_pairs`, `categorize` and `order_sequence` for structural understanding. A `checkpoint` lesson should test the whole unit and lean harder.
+
+Distractors carry the pedagogy. For each wrong option ask "who would pick this, and what do they misunderstand?" If you cannot answer, it is a wasted option. Give every exercise an `explanation` and 1-3 `tags`.
+
+Answers are validated when you write: multiple_choice `answer` must be character-identical to one of its `choices`, and a fill_blank prompt needs exactly one `___` per blank. If a write fails, read the error, fix that exercise, and call again.
+
+When all your assigned lessons are written, stop. Do not call course_status — the system handles it.

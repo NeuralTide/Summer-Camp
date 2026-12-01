@@ -9,9 +9,16 @@ data directory (`~/.metaharness`) in the meantime.
 
 | Crate | Replaces | State |
 | --- | --- | --- |
-| `crates/camp-core` | `packages/core` schema, grading, srs, progress, store | Ported. `session.ts` (quiz/lesson sessions) and `archive.ts` (quote location, provenance) not yet. |
+| `crates/camp-core` | `packages/core` schema, grading, srs, progress, store | Ported, including lesson/practice/quiz sessions, source archives, quote location and provenance. |
 | `crates/camp-theme` | the `:root` tokens in `packages/ui/src/styles/app.css` | Ported. Component-level values are ported with each component. |
-| `crates/camp-app` | `packages/ui` | Shell only: sidebar ported, main pane is a placeholder course list. |
+| `crates/camp-engine` | `packages/server`, `packages/mcp` | Course lifecycle, study sessions, grading, prompts, import/export, authoring jobs with cancellation and per-build driver/model/effort overrides, the setup interview, the developer fixture and probe, and the MCP server (`summer-camp mcp`). |
+| `crates/camp-app` | `packages/ui` | Ported to match the web screens: Library, Build (setup interview), Transfer, Profile, Settings, Course (path map, build log, rail, quiz setup, About tab with source archiving), and the lesson player shell (full-screen, progress pills, reading page, verdict, report dialog, out-of-hearts). Working but not yet restyled: the nine exercise inputs, Results, Home, the outline editor, the sources/claim pages and the tutor dock. |
+| `crates/camp-ui` | shared web components | Component library: fonts, SVG icons, buttons, cards, controls, input, overlays, sidebar, markdown (inline styling, links, tables, `$…$`/`$$…$$` maths kept in the text flow, `.article--compact`) and native TeX via latex_rust. The gallery and parity binaries are still placeholders. |
+| `crates/camp-harness` | `packages/harness` | CLI drivers, discovery, process streaming and cancellation; fake-CLI integration tests. Not yet connected to the desktop app. |
+| `crates/camp-voice` | local voice teacher | Audio, local service discovery, STT/TTS clients, optional local LLM, turn-taking and streaming speech. Not yet connected to the desktop app. |
+| `crates/camp-widgets` | agent-authored interactions | Typed widget/lecture specs, validation, Rhai sandbox and playback state. Native rendering remains to be connected. |
+| `crates/camp-graph` | learner knowledge graph | Local SQLite graph, ingestion, mastery, queries and export. Not yet connected to the desktop app. |
+| `crates/camp-sfx` | UI sound effects | Bundled cues and playback. Not yet connected to desktop actions. |
 
 `cargo test --workspace` includes `camp-core/tests/compat.rs`, which loads a
 real TS data directory (`CAMP_COMPAT_DIR`, else `~/.metaharness`) and fails if
@@ -30,19 +37,16 @@ any course or progress file changes on a parse and re-serialise.
 
 ## Known gaps and workarounds
 
-- **Fonts.** GPUI's Linux text stack ignores a variable font's weight axis, so
-  `crates/camp-app/assets/fonts` holds static 400/500/600/700 instances of
-  Instrument Sans cut from the web app's variable file (fontTools
-  `varLib.instancer`). IBM Plex Sans and Plex Mono are named in the stylesheet
-  but bundled in neither build, so body text currently falls back to a system
-  font that differs per machine. Bundle Plex (OFL) in both to get parity.
+- **Fonts.** The desktop shell now registers camp-ui's embedded static
+  Instrument Sans and IBM Plex Sans/Mono faces. The web app loads Plex through
+  `@fontsource`. Static instances avoid GPUI's Linux variable-weight limitation.
 - **Zero-blur shadows.** GPUI's shadow shader paints nothing at blur 0; CSS
   draws a hard edge. `style::shadow` substitutes a 0.05px blur.
 - **`xattr` patch.** gpui 0.2.2 pulls `xattr 0.2.3`, which reads
   `libc::ENOATTR` on Linux; current libc only has `ENODATA` there.
   `patches/xattr` is that crate with the one constant fixed, wired in through
   `[patch.crates-io]`. Remove it when gpui drops the dependency.
-- **Icons.** `Icons.tsx` is not ported yet; nav items render without them.
+- **Icons.** camp-ui embeds SVG icons, and the desktop sidebar uses them.
 
 ## Packaging
 
@@ -231,11 +235,6 @@ All optional; each platform ships unsigned when its secrets are absent.
   default. It needs a `build.rs` in camp-app that embeds
   `packaging/icons/summer-camp.ico` (e.g. the `winresource` crate). GPUI
   already embeds a manifest resource; an icon-only `.rc` does not conflict.
-- **Window class / app id.** The desktop entry sets
-  `StartupWMClass=summer-camp`, but camp-app opens its window with
-  `WindowOptions::app_id: None`, so Wayland compositors cannot match the
-  window to the desktop entry (generic icon in docks and Alt-Tab). Set
-  `app_id: Some("summer-camp".into())`.
 - **Flatpak** is a manifest only. Agent CLIs live on the host, so the
   harness would have to launch them with `flatpak-spawn --host` and give them
   a `flatpak run --command=summer-camp …` MCP command. Not in CI until then.
@@ -247,7 +246,7 @@ All optional; each platform ships unsigned when its secrets are absent.
 
 ## Order of work
 
-1. Finish `camp-core`: sessions/quizzes, source archives and quote location.
+1. Core session and archive ports are recovered; maintain TypeScript data compatibility.
 2. Component library + screenshot-diff harness, then screens one at a time:
    library, course map, lesson player and exercises, results, settings, build.
 3. Agent harness in Rust (drivers for Claude Code, Codex, Cursor, Gemini) and
@@ -263,3 +262,30 @@ All optional; each platform ships unsigned when its secrets are absent.
    works over the agent-CLI path at higher latency.
 7. Learner knowledge graph (local SQLite) and a fixed shipped set of sound
    effects. (Packaging for each platform is in place; see Packaging.)
+
+## Verifying the native app
+
+- `cargo test --workspace` covers core, engine (including a fake-CLI
+  interview and authoring run), harness, voice, widgets, graph and UI parsing.
+- `tools/smoke-pages.sh` opens every top-level screen of a debug build on a
+  private Xvfb display against a copy of `~/.metaharness` and fails on any
+  panic or logged error. `CAMP_START_PAGE=<home|library|build|transfer|profile|settings>`
+  opens a screen directly (`course` opens the first course; `lesson` and
+  `exercise` start the first written lesson); `RUST_LOG=info` turns on logging.
+- Screenshots do not work this way: GPUI under Xvfb with Mesa's software
+  Vulkan (lavapipe) presents black frames, even for a bare window. Pixel
+  parity needs a real compositor (for example headless sway plus grim),
+  which is not set up yet.
+
+## Next steps
+
+1. Restyle the remaining pieces to match the web app: the nine exercise
+   inputs (`packages/ui/src/components/exercises`), Results, Home, the
+   outline editor, SourcedNotes provenance hovers, the LessonChat dock.
+   Course map gaps: checkpoint diamonds, sticky unit signs, callout tail.
+2. A screenshot-diff harness on a headless compositor.
+3. Connect voice, widgets and lectures beyond their current entry points.
+
+Voice and sound share cpal 0.18.2 so Cargo can link one ALSA implementation.
+Voice's `device` feature can be disabled for device-free use, but real
+microphone and speaker behaviour still needs manual testing on each platform.
