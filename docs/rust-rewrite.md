@@ -86,6 +86,7 @@ or when a release tag does not match.
 | Path | What |
 | --- | --- |
 | `Packager.toml` | formats, icons, deb depends, desktop template, NSIS/WiX/DMG options |
+| `crates/camp-app/build.rs` | embeds `summer-camp.ico` in the Windows exe (winresource, Windows hosts only) |
 | `packaging/icons/summer-camp.svg` | icon source (palette from `camp-theme`); `render.sh` regenerates `png/`, `.ico`, `.icns` (needs rsvg-convert + Pillow); outputs are committed |
 | `packaging/linux/summer-camp.desktop.hbs` | desktop entry, used for both .deb and AppImage |
 | `packaging/linux/io.github.neuraltide.SummerCamp.metainfo.xml` | AppStream metadata (`appstreamcli validate` passes) |
@@ -230,11 +231,6 @@ All optional; each platform ships unsigned when its secrets are absent.
 
 ### Gaps
 
-- **Windows exe icon.** The installers and shortcuts get the icon, but
-  `summer-camp.exe` itself has none, so Explorer and the taskbar show the
-  default. It needs a `build.rs` in camp-app that embeds
-  `packaging/icons/summer-camp.ico` (e.g. the `winresource` crate). GPUI
-  already embeds a manifest resource; an icon-only `.rc` does not conflict.
 - **Flatpak** is a manifest only. Agent CLIs live on the host, so the
   harness would have to launch them with `flatpak-spawn --host` and give them
   a `flatpak run --command=summer-camp …` MCP command. Not in CI until then.
@@ -292,7 +288,6 @@ All optional; each platform ships unsigned when its secrets are absent.
   sticking while scrolling.
 - The source viewer shows the archive's text with the quote marked, not
   the archived page itself (the web app's iframe).
-- The Windows executable has no embedded icon (see Packaging gaps).
 
 ## Next steps
 
