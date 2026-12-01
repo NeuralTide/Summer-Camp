@@ -56,7 +56,7 @@ pub fn burst(elapsed: f32, colors: &[Rgba]) -> Div {
                 .w(css(size))
                 .h(css(size * 0.55))
                 .bg(style::color(colors[i % colors.len()]))
-                .border(css(1.0))
+                .border(crate::style::bw(1.0))
                 .border_color(style::color(color::INK))
                 .rounded(css(2.0))
                 .opacity(1.0 - t),

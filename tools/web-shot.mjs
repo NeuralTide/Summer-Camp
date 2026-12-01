@@ -13,6 +13,7 @@ const [chrome, url, out, w, h, ready = "#root > *", extra = "400", script = ""] 
 const profile = mkdtempSync(join(tmpdir(), "web-shot-"));
 const proc = spawn(chrome, [
   "--headless", "--no-sandbox", "--hide-scrollbars", "--force-device-scale-factor=1",
+  ...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(" ") : []),
   `--window-size=${w},${h}`, "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
 ], { stdio: ["ignore", "ignore", "pipe"] });
 const cleanup = () => { proc.kill(); rmSync(profile, {recursive:true, force:true}); };

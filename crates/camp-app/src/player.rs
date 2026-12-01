@@ -611,13 +611,14 @@ impl CampApp {
                     .flex()
                     .gap(css(10.0))
                     .child(div().w(css(120.0)).flex_none().child(
-                        Button::new("player-back", "Back").variant(Variant::Flat).full_width(true).disabled(true),
+                        Button::new("player-back", "Back").variant(Variant::Flat).full_width(true).surface(color::PAPER).disabled(true),
                     ))
                     .child(
                         div().flex_1().child(
                             Button::new("player-primary", label)
                                 .variant(variant)
                                 .full_width(true)
+                                .surface(color::PAPER)
                                 .disabled(primary_off)
                                 .on_click(cx.listener(move |this, _, w, cx| this.dispatch(action.clone(), w, cx))),
                         ),
@@ -784,7 +785,7 @@ impl CampApp {
                     .py(css(16.0))
                     .px(css(18.0))
                     .bg(style::color(color::CREAM))
-                    .border_b(css(1.0))
+                    .border_b(camp_ui::style::bw(1.0))
                     .border_color(style::color(color::CREAM_DEEPER))
                     .child(
                         div()
@@ -827,7 +828,7 @@ impl CampApp {
                         .py(css(8.0))
                         .px(css(15.0))
                         .rounded(css(999.0))
-                        .border(css(1.5))
+                        .border(camp_ui::style::bw(1.5))
                         .border_color(style::color(color::ACCENT.mix(color::BORDER_SOFT, 0.45)))
                         .bg(style::color(color::PAPER_RAISED))
                         .shadow(style::shadows(&camp_theme::shadow::STICKER_SM))

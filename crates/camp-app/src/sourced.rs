@@ -58,7 +58,7 @@ fn badge(hit: &BlockSource) -> Div {
         .text_color(style::color(fg))
         .text_size(css(11.0))
         .font_weight(gpui::FontWeight::BOLD)
-        .when_some(border, |d, b| d.border(css(1.0)).border_color(style::color(b)))
+        .when_some(border, |d, b| d.border(camp_ui::style::bw(1.0)).border_color(style::color(b)))
         .child(Tracked::upper(badge_text(hit), 0.02))
 }
 
@@ -116,7 +116,7 @@ impl CampApp {
                 .mx(css(-10.0))
                 .px(css(8.0))
                 .rounded(css(10.0))
-                .border(css(2.0))
+                .border(camp_ui::style::bw(2.0))
                 .when(dashed, |d| d.border_dashed())
                 .cursor_pointer()
                 .on_click(cx.listener(move |this, _, _, cx| {
@@ -228,7 +228,7 @@ impl CampApp {
                         .py(css(16.0))
                         .px(css(18.0))
                         .bg(style::color(color::CREAM))
-                        .border_b(css(1.0))
+                        .border_b(camp_ui::style::bw(1.0))
                         .border_color(style::color(color::CREAM_DEEPER))
                         .child(
                             div()
@@ -288,7 +288,7 @@ impl CampApp {
                         .px(css(18.0))
                         .text_size(css(12.0))
                         .text_color(style::color(color::INK_FAINT))
-                        .border_t(css(1.0))
+                        .border_t(camp_ui::style::bw(1.0))
                         .border_color(style::color(color::CREAM_DEEPER))
                         .child(footer_text(hit)),
                 ),

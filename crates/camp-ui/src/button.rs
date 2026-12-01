@@ -117,6 +117,7 @@ pub struct Button {
     accent: Rgba,
     physics: Option<Physics>,
     text_color: Option<Rgba>,
+    surface: Option<Rgba>,
     full_width: Option<bool>,
     forced: Forced,
     on_click: Option<ClickHandler>,
@@ -140,6 +141,7 @@ impl Button {
             accent: color::ACCENT,
             physics: None,
             text_color: None,
+            surface: None,
             full_width: None,
             forced: Forced::None,
             on_click: None,
@@ -154,6 +156,12 @@ impl Button {
     /// A leading icon at a CSS size.
     pub fn icon(mut self, which: Icon, size: f32) -> Self {
         self.icon = Some((which, size));
+        self
+    }
+    /// The colour the button sits on, when it is not a card's cream (the
+    /// player's white page); the disabled look is mixed against it.
+    pub fn surface(mut self, c: Rgba) -> Self {
+        self.surface = Some(c);
         self
     }
     pub fn variant(mut self, v: Variant) -> Self {
@@ -213,6 +221,9 @@ impl RenderOnce for Button {
         if let Some(c) = self.text_color {
             p.text = c;
             p.hover_text = c;
+        }
+        if let Some(c) = self.surface {
+            p.surface = c;
         }
         let (pad_y, pad_x, font, ledge_h) = match self.size {
             Size::Md => (12.0, 20.0, 12.5, 4.0),
@@ -437,7 +448,7 @@ impl RenderOnce for IconButton {
             .items_center()
             .justify_center()
             .rounded(css(8.0))
-            .border(css(1.5))
+            .border(crate::style::bw(1.5))
             .border_color(style::color(color::BORDER_SOFT))
             .text_color(style::color(if hover {
                 color::INK

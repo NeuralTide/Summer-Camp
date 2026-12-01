@@ -244,7 +244,7 @@ impl RenderOnce for Sidebar {
                 .pb(css(8.0))
                 .px(css(12.0))
                 .bg(style::color(color::PAPER))
-                .border_t(css(1.5))
+                .border_t(crate::style::bw(1.5))
                 .border_color(style::color(color::BORDER_SOFT))
                 .child(div().flex().w_full().justify_around().children(items));
         }

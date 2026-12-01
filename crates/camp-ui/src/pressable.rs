@@ -39,6 +39,11 @@ pub struct Physics {
     pub disabled_opacity: f32,
     /// `.btn:disabled` keeps the ledge and drops the cast; `.tab-btn` keeps both.
     pub disabled_drops_cast: bool,
+    /// What the button sits on. CSS fades a disabled button as one group;
+    /// GPUI fades each layer and paints the ledge under the whole face, so a
+    /// translucent face would show the ledge through it. Disabled colours
+    /// are mixed against this instead.
+    pub surface: Rgba,
 }
 
 impl Default for Physics {
@@ -56,6 +61,8 @@ impl Default for Physics {
             shadow: true,
             disabled_opacity: 0.45,
             disabled_drops_cast: true,
+            // Most buttons that can be disabled sit on a card.
+            surface: color::PAPER_RAISED,
         }
     }
 }
@@ -143,12 +150,28 @@ pub fn pressable(
         }
     };
 
-    let fill = p.hover_fill.mix(p.fill, hover);
-    let text = p.hover_text.mix(p.text, hover);
+    let mut fill = p.hover_fill.mix(p.fill, hover);
+    let mut text = p.hover_text.mix(p.text, hover);
+    // An opaque face over a ledge fades as a group by mixing each colour
+    // against the surface; anything else keeps plain opacity.
+    let premix = disabled && p.shadow && fill.a() == 0xff;
+    let mut ledge = p.ledge;
+    if premix {
+        let o = p.disabled_opacity;
+        fill = fill.mix(p.surface, o);
+        text = text.mix(p.surface, o);
+        ledge = ledge.mix(p.surface, o);
+    }
     let shadows = if !p.shadow {
         Vec::new()
     } else if disabled && p.disabled_drops_cast {
-        style::shadows(&[sh(0.0, p.ledge_h, 0.0, p.ledge)])
+        style::shadows(&[sh(0.0, p.ledge_h, 0.0, ledge)])
+    } else if premix {
+        // Only `.tab-btn` keeps its cast when disabled; fade it with the rest.
+        style::shadows(&[
+            sh(0.0, p.ledge_h, 0.0, ledge),
+            sh(0.0, 7.0, 14.0, ink_alpha(0.16 * p.disabled_opacity)),
+        ])
     } else {
         btn_shadow(&p, lift)
     };
@@ -156,13 +179,16 @@ pub fn pressable(
     let el = div()
         .id(id)
         .relative()
-        .border(css(1.5))
+        .border(crate::style::bw(1.5))
         .border_color(gpui::transparent_black())
         .bg(style::color(fill))
         .text_color(style::color(text))
         .top(css(lift))
         .shadow(shadows);
 
+    if premix {
+        return el.cursor_not_allowed();
+    }
     if disabled {
         return el.opacity(p.disabled_opacity).cursor_not_allowed();
     }

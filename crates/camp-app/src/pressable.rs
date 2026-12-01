@@ -48,7 +48,7 @@ pub fn pressable(id: impl Into<ElementId>, p: Physics) -> Stateful<Div> {
     div()
         .id(id)
         .relative()
-        .border(css(1.5))
+        .border(camp_ui::style::bw(1.5))
         .border_color(gpui::transparent_black())
         .bg(crate::style::color(p.fill))
         .top(len(Len(0.0)))

@@ -848,6 +848,9 @@ impl EntityInputHandler for TextInput {
 }
 
 /// The box `.input` / `.select` / `.textarea` share, focused or not.
+/// The descent of the line box a composer's inline-block textarea sits in.
+const BASELINE_GAP: f32 = 6.79;
+
 pub fn field_chrome(focused: bool) -> Div {
     div()
         .w_full()
@@ -855,7 +858,7 @@ pub fn field_chrome(focused: bool) -> Div {
         .px(css(14.0))
         .rounded(len(radius::SM))
         .bg(style::color(color::PAPER_RAISED))
-        .border(css(1.5))
+        .border(crate::style::bw(1.5))
         .border_color(style::color(color::BORDER))
         .text_size(css(15.0))
         .when(focused, |d| d.shadow(vec![focus_ring()]))
@@ -904,24 +907,31 @@ impl Render for TextInput {
                 .px(css(17.0))
                 .rounded(len(radius::MD))
                 .bg(style::color(color::PAPER_RAISED))
-                .border(css(1.5))
+                .border(crate::style::bw(1.5))
                 .border_color(style::color(color::BORDER))
                 .text_size(css(15.0))
                 .line_height(style::line(1.6))
                 .when(focused, |d| d.shadow(vec![focus_ring()])),
+            // A `rows=1` textarea: the UA's 2px padding, and the box rounds
+            // its 26.5px scroll height up to 27. It is inline-block, so it
+            // sits on the composer's text baseline with the line's descent
+            // under it (6.79px, measured in Chromium). That gap is padding
+            // here: a margin would collapse into the row's below.
             Chrome::Bare => div()
                 .w_full()
+                .pt(css(2.0))
+                .pb(css(2.0 + BASELINE_GAP))
                 .text_size(css(15.0))
                 .line_height(style::line(1.5))
-                .min_h(css(26.0))
-                .max_h(css(160.0))
+                .min_h(css(27.0 + BASELINE_GAP))
+                .max_h(css(160.0 + BASELINE_GAP))
                 .font_family(font::BODY),
             Chrome::Blank => div()
                 .min_w(css(110.0))
                 .py(css(4.0))
                 .px(css(10.0))
                 .mx(css(3.0))
-                .border_b(css(2.5))
+                .border_b(crate::style::bw(2.5))
                 .border_color(style::color(match self.verdict {
                     Some(true) => color::CORRECT,
                     Some(false) => color::WRONG,

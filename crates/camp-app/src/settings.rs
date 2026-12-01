@@ -116,7 +116,7 @@ impl CampApp {
                     .py(css(12.0))
                     .text_size(css(14.0))
                     .when(i + 1 < count, |r| {
-                        r.border_b(css(1.0))
+                        r.border_b(camp_ui::style::bw(1.0))
                             .border_color(crate::style::color(color::BORDER_SOFT))
                     })
                     .child(dot(ready))

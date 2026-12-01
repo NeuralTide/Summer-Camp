@@ -15,6 +15,14 @@ pub fn css(v: f32) -> Pixels {
     len(Len(v))
 }
 
+/// A border width as Chromium draws it: after zoom, floored to whole pixels
+/// and never thinner than one. A 1.5px border is 2 on screen, not 2.25, and
+/// the difference adds up down a column of bordered boxes.
+pub fn bw(v: f32) -> Pixels {
+    let w = Len(v).px();
+    px(if w <= 0.0 { 0.0 } else { w.floor().max(1.0) })
+}
+
 pub fn color(c: Rgba) -> Hsla {
     gpui::rgba(c.0).into()
 }

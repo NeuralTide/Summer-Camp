@@ -58,7 +58,7 @@ impl CampApp {
                         .rounded(style::len(camp_theme::radius::SM))
                         .hover(|s| s.bg(style::color(color::PAPER)))
                         .when(i + 1 < count, |d| {
-                            d.border_b(css(1.0)).border_color(style::color(color::BORDER_SOFT))
+                            d.border_b(camp_ui::style::bw(1.0)).border_color(style::color(color::BORDER_SOFT))
                         })
                         .on_click(cx.listener(move |this, _, w, cx| {
                             this.dispatch(Action::SourceClaim(cid.clone(), claim_id.clone()), w, cx)

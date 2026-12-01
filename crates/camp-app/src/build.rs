@@ -411,7 +411,7 @@ impl CampApp {
             .py(css(6.0))
             .px(css(12.0))
             .rounded(style::len(radius::PILL))
-            .border(css(1.5))
+            .border(camp_ui::style::bw(1.5))
             .font_family(font::MONO)
             .text_size(css(10.5))
             .font_weight(gpui::FontWeight::SEMIBOLD)
@@ -438,7 +438,7 @@ impl CampApp {
             .child(icon(Icon::Gear, 13.0));
         for (n, part) in chip_text.into_iter().enumerate() {
             if n > 0 {
-                chip = chip.child(div().text_color(style::color(color::INK_FAINT)).child("·"));
+                chip = chip.child(div().text_color(style::color(color::INK_FAINT)).child(Tracked::new("·", 0.06)));
             }
             chip = chip.child(Tracked::upper(part, 0.06));
         }
@@ -729,7 +729,7 @@ impl CampApp {
                         .py(css(8.0))
                         .px(css(15.0))
                         .rounded(style::len(radius::PILL))
-                        .border(css(1.5))
+                        .border(camp_ui::style::bw(1.5))
                         .border_color(style::color(color::ACCENT.mix(color::BORDER_SOFT, 0.45)))
                         .bg(style::color(color::PAPER_RAISED))
                         .shadow(style::shadows(&camp_theme::shadow::STICKER_SM))

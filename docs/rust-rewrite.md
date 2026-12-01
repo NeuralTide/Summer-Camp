@@ -32,8 +32,14 @@ any course or progress file changes on a parse and re-serialise.
   literal in a screen. A value written inline in `app.css` is ported into the
   component that owns it, with `css(...)`.
 - **When `app.css` changes, `camp-theme` changes in the same commit.**
-- Parity is checked by screenshot, not by eye. Planned: render each screen in
-  both builds at a fixed window size and diff the images in CI.
+- Parity is checked by screenshot, not by eye: `tools/parity.sh` (see
+  Verifying the native app). Not in CI yet.
+- **Borders go through `style::bw`**, which floors to whole pixels the way
+  Chromium does (a 1.5px border is 2 on screen at zoom 1.5, not 2.25).
+- **Disabled buttons mix their colours against `Physics::surface`** (a card's
+  cream by default; pass `.surface(color::PAPER)` on the white page). GPUI
+  fades each layer and paints a shadow under the whole box, so plain opacity
+  shows the ledge through the face.
 
 ## Known gaps and workarounds
 
@@ -274,15 +280,24 @@ All optional; each platform ships unsigned when its secrets are absent.
   `transfer`, `profile`, `settings`, `course`, `course:<id>`,
   `sources:<id>`, `lesson`, `exercise:<n>`, `results`, `quiz-results`,
   `provenance`, `docks`, `tutor`. `RUST_LOG=info` turns on logging.
-- Screenshots do not work this way: GPUI under Xvfb with Mesa's software
-  Vulkan (lavapipe) presents black frames, even for a bare window. Pixel
-  parity needs a real compositor (for example headless sway plus grim),
-  which is not set up yet. Nothing has been compared to the web app by eye.
+- Screenshots do not work under Xvfb (lavapipe presents black frames), so
+  `tools/parity.sh OUT [name ...]` runs the release build on headless sway
+  and captures it with grim, captures the web app with headless Chromium on
+  the same fixture, and writes `.side.png` and `.diff.png` for each screen
+  with the share of pixels that differ. Chromium runs with
+  `--font-render-hinting=none`: its default full hinting on Linux rounds
+  every glyph advance to a whole pixel, which sets text up to 6% wider than
+  Chrome on macOS or Windows (or GPUI) does. On 2026-11-30 every screen was
+  under 1.1% different, most exercises under 0.25%.
 
 ## Remaining differences from the web app
 
-- No screenshot comparison yet (above), so spacing and type are ported from
-  the CSS but unverified on screen.
+- Two differences are left on purpose, because they are web bugs rather
+  than design. The outline editor's lesson row is wider than the course
+  column at 1440px, so the web draws it under the rail. Settings' install
+  hints use a bare `<code>`, which Chrome sets in the system `monospace`
+  (a different face per OS, and taller line boxes) where native uses Plex
+  Mono.
 - Animations are mostly absent: the drifting suggestion row, the tray
   slide, button lift on hover, the course head fading on scroll, unit signs
   sticking while scrolling.
@@ -291,7 +306,8 @@ All optional; each platform ships unsigned when its secrets are absent.
 
 ## Next steps
 
-1. Headless compositor and a screenshot-diff harness, then fix what it shows.
+1. Run `tools/parity.sh` in CI and fail on a regression; add Home, results
+   and the docks to its page list.
 2. Manual testing of voice on each platform; connect voice to the player.
 
 Voice and sound share cpal 0.18.2 so Cargo can link one ALSA implementation.

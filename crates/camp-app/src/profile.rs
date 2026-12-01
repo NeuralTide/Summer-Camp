@@ -25,7 +25,7 @@ fn list_row(which: Icon, label: &str, value: impl Into<SharedString>, last: bool
         .px(css(4.0))
         .text_size(css(14.0))
         .when(!last, |r| {
-            r.border_b(css(1.0))
+            r.border_b(camp_ui::style::bw(1.0))
                 .border_color(style::color(color::BORDER_SOFT))
         })
         .child(
@@ -92,7 +92,7 @@ impl CampApp {
                     .justify_center()
                     .rounded_full()
                     .bg(style::color(color::ACCENT_SOFT))
-                    .border(css(1.5))
+                    .border(camp_ui::style::bw(1.5))
                     .border_color(style::color(color::BORDER))
                     .font_family(font::DISPLAY)
                     .font_weight(gpui::FontWeight::SEMIBOLD)

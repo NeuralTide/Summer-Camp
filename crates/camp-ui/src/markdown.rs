@@ -578,7 +578,7 @@ fn render_block(block: &Block, ink: Ink, seed: u64, ids: &mut usize) -> AnyEleme
                 .into_any_element()
         }
         Block::Quote(blocks) => div()
-            .border_l(css(3.0))
+            .border_l(crate::style::bw(3.0))
             .border_color(style::color(color::BORDER_SOFT))
             .pl(css(14.0))
             .py(css(2.0))
@@ -624,7 +624,7 @@ fn render_block(block: &Block, ink: Ink, seed: u64, ids: &mut usize) -> AnyEleme
                 let mut c = div()
                     .flex_1()
                     .min_w(css(60.0))
-                    .border(css(1.5))
+                    .border(crate::style::bw(1.5))
                     .border_color(style::color(color::BORDER_SOFT))
                     .px(css(10.0))
                     .py(css(7.0))
@@ -651,7 +651,7 @@ fn render_block(block: &Block, ink: Ink, seed: u64, ids: &mut usize) -> AnyEleme
         }
         Block::Rule => div()
             .w_full()
-            .border_t(css(1.5))
+            .border_t(crate::style::bw(1.5))
             .border_color(style::color(color::BORDER_SOFT))
             .into_any_element(),
     }

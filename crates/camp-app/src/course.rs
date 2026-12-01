@@ -363,7 +363,7 @@ impl CampApp {
             .bg(style::color(Rgba::rgb(0x1d1b16)))
             .text_color(style::color(Rgba::rgb(0xdedacf)))
             .rounded(style::len(radius::MD))
-            .border(css(1.5))
+            .border(camp_ui::style::bw(1.5))
             .border_color(style::color(color::BORDER))
             .font_family(font::MONO)
             .text_size(css(12.0))
@@ -485,7 +485,7 @@ impl CampApp {
         let mut row = div()
             .mt(css(14.0))
             .pt(css(14.0))
-            .border_t(css(1.0))
+            .border_t(camp_ui::style::bw(1.0))
             .border_color(style::color(color::CREAM_DEEPER))
             .child(
                 div()

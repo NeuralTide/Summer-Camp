@@ -78,7 +78,7 @@ impl Plank {
     pub fn el(self) -> Div {
         div()
             .bg(style::color(self.fill))
-            .border(len(camp_theme::PLANK_BORDER))
+            .border(crate::style::bw(camp_theme::PLANK_BORDER.0))
             .border_color(gpui::transparent_black())
             .rounded(len(self.radius))
             .shadow(style::shadows(&self.depth.shadow(self.ledge)))
@@ -124,7 +124,7 @@ pub fn unit_head() -> Div {
 /// `.empty`: a dashed outline for an empty list (60px 20px padding).
 pub fn empty() -> Div {
     div()
-        .border(css(2.0))
+        .border(crate::style::bw(2.0))
         .border_dashed()
         .border_color(style::color(color::BORDER_SOFT))
         .rounded(len(radius::LG))
@@ -152,7 +152,7 @@ pub fn notice(info: bool) -> Div {
         .line_height(style::line(1.5))
         .bg(style::color(bg))
         .text_color(style::color(fg))
-        .border(css(1.5))
+        .border(crate::style::bw(1.5))
         .border_color(style::color(border))
 }
 

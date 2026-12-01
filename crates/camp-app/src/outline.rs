@@ -293,7 +293,7 @@ impl CampApp {
                         .items_center()
                         .gap(css(8.0))
                         .p(css(8.0))
-                        .border(css(1.5))
+                        .border(camp_ui::style::bw(1.5))
                         .border_color(style::color(color::BORDER_SOFT))
                         .rounded(style::len(radius::SM))
                         .bg(style::color(color::PAPER))

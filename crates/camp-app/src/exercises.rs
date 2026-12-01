@@ -75,7 +75,7 @@ fn choice(id: ElementId, selected: bool, mark: Option<Mark>, locked: bool) -> St
         .line_height(gpui::relative(1.4))
         .rounded(style::len(radius::MD))
         .bg(style::color(bg))
-        .border(css(1.5))
+        .border(camp_ui::style::bw(1.5))
         .border_color(style::color(border))
         .shadow(style::shadows(&camp_theme::shadow::STICKER_SM))
         .when(!locked, |d| {
@@ -96,7 +96,7 @@ fn tile(id: ElementId, bg: Rgba, border: Rgba, radius_px: f32) -> Stateful<Div> 
         .id(id)
         .rounded(css(radius_px))
         .bg(style::color(bg))
-        .border(css(1.5))
+        .border(camp_ui::style::bw(1.5))
         .border_color(style::color(border))
         .shadow(style::shadows(&camp_theme::shadow::STICKER_SM))
 }
@@ -207,7 +207,7 @@ impl CampApp {
                                 .font_family(font::MONO)
                                 .text_size(css(11.0))
                                 .text_color(style::color(key_color))
-                                .border(css(1.5))
+                                .border(camp_ui::style::bw(1.5))
                                 .border_color(style::color(key_border))
                                 .child((KEYS[i % KEYS.len()] as char).to_string()),
                         )
@@ -239,7 +239,7 @@ impl CampApp {
                                 .items_center()
                                 .justify_center()
                                 .rounded(css(6.0))
-                                .border(css(1.5))
+                                .border(camp_ui::style::bw(1.5))
                                 .when(selected, |b| {
                                     b.bg(style::color(color::INK))
                                         .border_color(style::color(color::INK))
@@ -343,7 +343,7 @@ impl CampApp {
                             .px(css(10.0))
                             .mx(css(3.0))
                             .line_height(gpui::relative(2.5))
-                            .border_b(css(2.5))
+                            .border_b(camp_ui::style::bw(2.5))
                             .border_color(style::color(line))
                             .rounded_t(css(8.0))
                             .bg(style::color(bg))
@@ -533,7 +533,7 @@ impl CampApp {
                             .px(css(14.0))
                             .rounded(style::len(radius::MD))
                             .bg(style::color(bg))
-                            .border(css(if mark.is_some() { 2.0 } else { 1.5 }))
+                            .border(camp_ui::style::bw(if mark.is_some() { 2.0 } else { 1.5 }))
                             .border_color(style::color(border))
                             .text_size(css(14.5))
                             .child(
@@ -610,7 +610,7 @@ impl CampApp {
                             .min_h(css(78.0))
                             .p(css(13.0))
                             .rounded(style::len(radius::MD))
-                            .border(css(1.5))
+                            .border(camp_ui::style::bw(1.5))
                             .when(active, |b| {
                                 b.border_color(style::color(color::INK)).bg(style::color(color::ACCENT_SOFT))
                             })
@@ -682,7 +682,7 @@ impl CampApp {
                     card = card.child(
                         div()
                             .w_full()
-                            .border_t(css(1.5))
+                            .border_t(camp_ui::style::bw(1.5))
                             .border_color(style::color(color::BORDER_SOFT))
                             .mt(css(18.0))
                             .pt(css(18.0))
@@ -718,6 +718,7 @@ impl CampApp {
                                     .size(Size::Sm)
                                     .full_width(true)
                                     .variant(if chosen { Variant::Default } else { Variant::Ghost })
+                                    .surface(color::PAPER)
                                     .disabled(locked)
                                     .on_click(self.edit(cx, move |p| p.rating = Some(rating))),
                             ),

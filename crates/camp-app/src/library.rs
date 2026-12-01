@@ -44,13 +44,19 @@ fn key(s: String) -> gpui::ElementId {
     gpui::ElementId::Name(s.into())
 }
 
+/// Room for a trailing space: a word that fits but whose following space
+/// doesn't makes GPUI's wrapper emit an empty line. It comes out of the
+/// cell's right padding, so columns keep the widths Chromium gives them.
+const SPACE_SLACK: f32 = 5.0;
+
 /// `table.data td` / `th`: 13px by 16px cells, at a width the table's
 /// automatic layout chose.
 fn cell(width: f32) -> Div {
     // A column, so a text child gets the cell's width and wraps inside it.
     div()
         .py(css(13.0))
-        .px(css(16.0))
+        .pl(css(16.0))
+        .pr(css(16.0 - SPACE_SLACK))
         .flex()
         .flex_col()
         .justify_center()
@@ -140,15 +146,12 @@ impl CampApp {
         };
         // (column, narrowest, widest) for every cell, header included.
         let measure = |m: (String, &'static str, f32, bool, f32), wraps: bool| -> (f32, f32) {
-            // Room for a trailing space: a word that fits but whose following
-            // space doesn't makes GPUI's wrapper emit an empty line.
-            let full = text_width(cx, (&m.0, m.1, m.2, m.3, m.4)) + pad + f32::from(css(5.0));
+            let full = text_width(cx, (&m.0, m.1, m.2, m.3, m.4)) + pad;
             let word = if wraps {
                 m.0.split_whitespace()
                     .map(|w| text_width(cx, (w, m.1, m.2, m.3, m.4)))
                     .fold(0.0, f32::max)
                     + pad
-                    + f32::from(css(5.0))
             } else {
                 full
             };
@@ -161,12 +164,14 @@ impl CampApp {
         }
         for c in &self.courses {
             let due = self.progress.cards.values().filter(|x| x.course_id == c.id && x.is_due(now)).count();
+            // The title is a `<button>`, which keeps the UA's 6px side padding.
             let (a, b) = measure((c.title.clone(), font::BODY, 13.5, true, 0.0), true);
-            cells.push((0, a, b));
-            // The status pill: 10.5px mono plus 10px padding each side.
-            // The status pill wraps between words, like the web pill.
+            let button = f32::from(css(12.0));
+            cells.push((0, a + button, b + button));
+            // The status pill: 10.5px mono plus 10px padding each side, no
+            // border. It wraps between words, like the web pill.
             let pill = mono(status_label(c.status), 10.5, 0.04);
-            let chrome = f32::from(css(20.0 + 2.0)) + pad;
+            let chrome = f32::from(css(20.0)) + pad;
             let full = text_width(cx, (&pill.0, pill.1, pill.2, pill.3, pill.4)) + chrome;
             let word = pill
                 .0
@@ -179,7 +184,14 @@ impl CampApp {
             cells.push((2, a, b));
             let (a, b) = measure((c.lesson_count.to_string(), font::BODY, 13.5, false, 0.0), false);
             cells.push((3, a, b));
-            let (a, b) = measure((short_date(&c.created_at), font::BODY, 13.5, false, 0.0), true);
+            // Chromium's date never breaks inside "Nov 29,", only after the comma.
+            let date = short_date(&c.created_at);
+            let (_, b) = measure((date.clone(), font::BODY, 13.5, false, 0.0), false);
+            let a = date
+                .split_inclusive(", ")
+                .map(|w| text_width(cx, (w.trim_end(), font::BODY, 13.5, false, 0.0)))
+                .fold(0.0, f32::max)
+                + pad;
             cells.push((4, a, b));
             // Actions never wrap: Open, Review, the kebab and two 6px gaps.
             let label = |t: &str| text_width(cx, (&t.to_uppercase(), font::MONO, 11.0, true, 0.06)) + f32::from(css(28.0));
@@ -203,7 +215,7 @@ impl CampApp {
         let widths = auto_columns(&min, &max, available);
         let header = div()
             .flex()
-            .border_b(css(1.5))
+            .border_b(camp_ui::style::bw(1.5))
             .border_color(style::color(color::BORDER))
             .font_family(font::MONO)
             .text_size(css(11.0))
@@ -215,7 +227,7 @@ impl CampApp {
                     .map(|(i, h)| {
                         cell(widths[i])
                             .whitespace_nowrap()
-                            .when(i == 5, |c| c.items_end())
+                            .when(i == 5, |c| c.items_end().pr(css(16.0)))
                             .child(Tracked::upper(h, 0.06))
                     }),
             );
@@ -320,7 +332,7 @@ impl CampApp {
             .id(key(format!("row-{id}")))
             .flex()
             .when(!last, |r| {
-                r.border_b(css(1.0))
+                r.border_b(camp_ui::style::bw(1.0))
                     .border_color(style::color(color::BORDER_SOFT))
             })
             .hover(|s| s.bg(style::color(color::PAPER)))
@@ -329,6 +341,8 @@ impl CampApp {
                     div()
                         .w_full()
                         .id(key(format!("title-{id}")))
+                        .py(css(1.0))
+                        .px(css(6.0))
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .cursor_pointer()
                         .on_click(open())
@@ -340,7 +354,7 @@ impl CampApp {
             .child(cell(widths[3]).child(course.lesson_count.to_string()))
             .child(cell(widths[4]).child(faint(short_date(&course.created_at)).w_full()))
             .child(
-                cell(widths[5]).items_end().child(
+                cell(widths[5]).items_end().pr(css(16.0)).child(
                     div()
                         .flex()
                         .gap(css(6.0))

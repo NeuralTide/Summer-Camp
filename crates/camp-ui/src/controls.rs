@@ -124,7 +124,7 @@ impl RenderOnce for Checkbox {
             })
             .when(!checked, |d| {
                 d.bg(style::color(color::PAPER))
-                    .border(css(1.0))
+                    .border(crate::style::bw(1.0))
                     .border_color(style::color(Rgba::rgb(0x767676)))
             })
             .when(checked, |d| d.child(icon(Icon::Check, 13.0)));
@@ -187,7 +187,7 @@ impl RenderOnce for Segmented {
                     .rounded(len(radius::SM))
                     .text_size(css(13.5))
                     .font_weight(W500)
-                    .border(css(1.5))
+                    .border(crate::style::bw(1.5))
                     .cursor_pointer()
                     .bg(style::color(if pressed {
                         color::INK
