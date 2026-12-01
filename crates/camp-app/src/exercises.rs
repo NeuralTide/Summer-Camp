@@ -7,6 +7,7 @@
 
 use crate::app::{CampApp, Playing};
 use crate::style::{self, css};
+use camp_sfx::Cue;
 use camp_core::{grading::SelfRating, session::PlayableExercise, session::PlayableKind};
 use camp_theme::{Rgba, color, font, radius};
 use camp_ui::{
@@ -108,12 +109,23 @@ impl CampApp {
         cx: &Context<Self>,
         f: impl Fn(&mut Playing) + 'static,
     ) -> impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static {
+        self.edit_with(cx, Cue::Tap, f)
+    }
+
+    /// [`Self::edit`] with a particular sound for the change.
+    fn edit_with(
+        &self,
+        cx: &Context<Self>,
+        cue: Cue,
+        f: impl Fn(&mut Playing) + 'static,
+    ) -> impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static {
         cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
             if let Some(p) = this.playing.as_mut()
                 && p.feedback.is_none()
             {
                 f(p);
                 this.error = None;
+                this.sfx.play(cue);
             }
             cx.notify();
         })
@@ -442,7 +454,7 @@ impl CampApp {
                     let matched = p.pairings.get(l).is_some_and(|x| x.is_some());
                     let mut t = pair_tile(("left", l).into(), text, p.pick_left == Some(l), matched, pair_mark(l));
                     if !locked {
-                        t = t.on_click(self.edit(cx, move |p| {
+                        t = t.on_click(self.edit_with(cx, Cue::MatchPair, move |p| {
                             if p.pairings[l].is_some() {
                                 p.pairings[l] = None;
                             } else if let Some(r) = p.pick_right.take() {
@@ -466,7 +478,7 @@ impl CampApp {
                         owner.and_then(pair_mark),
                     );
                     if !locked {
-                        t = t.on_click(self.edit(cx, move |p| {
+                        t = t.on_click(self.edit_with(cx, Cue::MatchPair, move |p| {
                             if let Some(l) = p.pairings.iter().position(|x| *x == Some(r)) {
                                 p.pairings[l] = None;
                             } else if let Some(l) = p.pick_left.take() {
@@ -616,7 +628,7 @@ impl CampApp {
                             )
                             .child(placed);
                         if !locked && active {
-                            bucket = bucket.cursor_pointer().on_click(self.edit(cx, move |p| {
+                            bucket = bucket.cursor_pointer().on_click(self.edit_with(cx, Cue::DropSnap, move |p| {
                                 if let Some(i) = p.pick_item.take() {
                                     p.categories[i] = Some(c);
                                 }
@@ -684,7 +696,7 @@ impl CampApp {
                 } else {
                     card = card
                         .cursor_pointer()
-                        .on_click(self.edit(cx, |p| p.revealed = true))
+                        .on_click(self.edit_with(cx, Cue::CardFlip, |p| p.revealed = true))
                         .child(
                             div()
                                 .mt(css(16.0))

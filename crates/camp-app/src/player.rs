@@ -162,8 +162,11 @@ impl CampApp {
             answer,
             Some(self.field("reflection", cx)),
         )?;
+        let hearts_before = self.progress.hearts;
         self.sfx.play(if result.result.correct {
             camp_sfx::Cue::Correct
+        } else if result.hearts < hearts_before && !self.config.unlimited_hearts {
+            camp_sfx::Cue::HeartLost
         } else {
             camp_sfx::Cue::Wrong
         });

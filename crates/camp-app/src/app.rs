@@ -559,6 +559,7 @@ impl CampApp {
                             self.error = error;
                         } else {
                             self.notice = Some("Course updated.".into());
+                            self.sfx.play(Cue::Notification);
                         }
                     }
                     _ => {}
@@ -779,6 +780,7 @@ impl CampApp {
                 self.notice = Some("Voice settings saved.".into());
             }
             Action::Config(change) => {
+                self.sfx.play(Cue::Toggle);
                 let store = &self.engine()?.store;
                 match change {
                     ConfigChange::Driver(d) => store.update_config(|c| c.driver = d)?,
@@ -870,6 +872,8 @@ impl CampApp {
                     let complete = self.engine()?.complete(&p.session.id)?;
                     self.sfx.play(if complete.perfect {
                         Cue::PerfectLesson
+                    } else if complete.crown_earned {
+                        Cue::CrownEarned
                     } else {
                         Cue::LessonComplete
                     });
@@ -888,8 +892,10 @@ impl CampApp {
                 if self.listening {
                     self.voice.as_ref().unwrap().stop_listening();
                     self.listening = false;
+                    self.sfx.play(Cue::MicOff);
                 } else {
                     self.voice.as_ref().unwrap().start_listening();
+                    self.sfx.play(Cue::MicOn);
                 }
             }
             Action::Speak => {
@@ -922,6 +928,7 @@ impl CampApp {
                 self.engine()?
                     .store
                     .update_progress(|p| p.refill_hearts(time::now()))?;
+                self.sfx.play(Cue::HeartsRefilled);
             }
             Action::Report(id, lesson) => self.report(id, lesson, cx)?,
         }

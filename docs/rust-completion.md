@@ -11,7 +11,7 @@ perform their advertised actions; placeholder screens do not count as complete.
 - [x] Settings, profile, import/export and usable home tutor
 - [x] Lesson tutor, correction reports, sources and citation inspection
 - [x] Rich text, math, course nodes and feedback effects
-- [ ] Connect graph, sound, voice and declarative widget/lecture playback
+- [x] Connect graph, sound, voice and declarative widget/lecture playback (voice untested on real devices)
 - [ ] Integration tests (done), native interaction verification (smoke renders only; no screenshots or clicks) and packaging checks
 
 Existing data stays in the shared ~/.metaharness directory. Keep Claude's
