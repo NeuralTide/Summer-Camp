@@ -206,7 +206,7 @@ fn start_page(courses: &[camp_core::store::CourseSummary]) -> Page {
         Ok(other) if other.starts_with("course:") => return Page::Course(other[7..].to_owned()),
         Ok(other) if other.starts_with("sources:") => return Page::Sources(other[8..].to_owned()),
         Ok("library") => Route::Library,
-        Ok("build") => Route::Build,
+        Ok("build" | "build:tray") => Route::Build,
         Ok("transfer") => Route::Transfer,
         Ok("profile") => Route::Profile,
         Ok("settings") => Route::Settings,
@@ -446,6 +446,7 @@ impl CampApp {
     /// memory; nothing is written until a session completes.
     fn smoke_start(&mut self, cx: &mut Context<Self>) {
         let want = std::env::var("CAMP_START_PAGE").unwrap_or_default();
+        let raw = want.clone();
         // `tutor:empty` opens the dock before anything is asked.
         let empty = want.ends_with(":empty");
         // `exercise:<n>:pick=<text>` chooses the option with that text and
@@ -456,6 +457,11 @@ impl CampApp {
             Some((w, n)) => (w.to_owned(), n.split(':').next().unwrap_or("").parse().unwrap_or(0)),
             None => (want, 0),
         };
+        if want == "build" && step_is_tray(&raw) {
+            self.interview.show_options = true;
+            self.interview.tray.snap_open();
+            return;
+        }
         if want == "results" || want == "quiz-results" {
             let quiz = want == "quiz-results";
             self.completion = Some(Completion {
@@ -1254,4 +1260,9 @@ impl CampApp {
         })
         .detach();
     }
+}
+
+/// `build:tray` opens the harness tray under the composer.
+fn step_is_tray(raw: &str) -> bool {
+    raw == "build:tray"
 }

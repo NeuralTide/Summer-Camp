@@ -81,6 +81,33 @@ pub struct Interview {
     /// Bumped per wait so a stale rotation task stops itself.
     pub wait: u64,
     pub drift: Drift,
+    pub tray: TraySlide,
+}
+
+/// `.tray` sliding through `.tray-slot`: `transform` from its own height
+/// plus 34px out of view to 0, over 0.28s. The panel measures itself, since
+/// GPUI has no percentage transforms.
+pub struct TraySlide {
+    tween: std::cell::Cell<camp_ui::motion::Tween>,
+    height: std::rc::Rc<std::cell::Cell<f32>>,
+}
+
+impl Default for TraySlide {
+    fn default() -> Self {
+        Self {
+            tween: std::cell::Cell::new(camp_ui::motion::Tween::new(0.0, 280, camp_ui::motion::Curve::App)),
+            height: Default::default(),
+        }
+    }
+}
+
+impl TraySlide {
+    /// Open without the slide, for a screen that starts with the tray out.
+    pub fn snap_open(&self) {
+        let mut t = self.tween.get();
+        t.snap(1.0);
+        self.tween.set(t);
+    }
 }
 
 /// `.suggestions__track`'s marquee: one copy of the list every 48s, from
@@ -503,32 +530,62 @@ impl CampApp {
             );
         // The tray hangs off the composer: below it before the chat starts,
         // above it once the composer sits at the bottom of the chat.
-        let tray = open.then(|| {
-            let body = Plank::default()
-                .el()
-                .pt(css(22.0))
-                .px(css(16.0))
-                .pb(css(14.0))
-                .child(self.build_tray(cx));
-            div()
-                .absolute()
-                .left(css(0.0))
-                .right(css(0.0))
-                .when(started, |d| d.bottom(css(0.0)).mb(css(0.0)))
-                .child(body)
-        });
-        let wrap = div().relative().w_full().max_w(css(640.0));
-        match tray {
-            Some(tray) if started => div()
-                .flex()
-                .flex_col()
-                .w_full()
-                .max_w(css(640.0))
-                .child(tray.relative().mb(css(-10.0)))
-                .child(composer),
-            Some(tray) => wrap.child(composer).child(tray.relative().mt(css(-10.0))),
-            None => wrap.child(composer),
+        let wrap = div().relative().w_full().max_w(css(640.0)).child(composer);
+        // Follow the open state; the panel stays mounted until it is away.
+        let mut tween = i.tray.tween.get();
+        tween.set(if open { 1.0 } else { 0.0 });
+        i.tray.tween.set(tween);
+        let shown = tween.value();
+        if shown <= 0.0 && !tween.is_animating() {
+            return wrap;
         }
+        let height = i.tray.height.clone();
+        let animating = tween.is_animating();
+        // Parked by its full height plus 34px, so the ledge and cast leave too.
+        // Unmeasured (the first frame it exists), it waits out of sight.
+        let measured = i.tray.height.get();
+        let travel = if measured <= 0.0 {
+            1.0e5
+        } else {
+            (measured + f32::from(css(34.0))) * (1.0 - shown)
+        };
+        let mut panel = Plank::default()
+            .el()
+            .relative()
+            .pt(css(22.0))
+            .px(css(16.0))
+            .pb(css(14.0))
+            .child(self.build_tray(cx))
+            .child(
+                gpui::canvas(
+                    move |bounds, window, _| {
+                        height.set(f32::from(bounds.size.height));
+                        if animating {
+                            window.request_animation_frame();
+                        }
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            );
+        // The slot: overlapping the composer by 10px, widened and padded so
+        // its clip leaves room for the shadow.
+        let slot = div().absolute().left(css(-18.0)).right(css(-18.0)).px(css(18.0)).overflow_hidden();
+        let slot = if started {
+            // Mirrored above a composer docked at the foot of the chat: no
+            // ledge, the shadow cast upward.
+            panel = panel
+                .top(gpui::px(travel))
+                .border_b(gpui::px(0.0))
+                .rounded_b(gpui::px(0.0))
+                .shadow(camp_ui::style::shadows(&[camp_ui::style::sh(0.0, -7.0, 18.0, color::INK.with_alpha(0.15))]));
+            slot.bottom(gpui::relative(1.0)).mb(css(-10.0)).pt(css(24.0))
+        } else {
+            panel = panel.top(gpui::px(-travel)).border_t(gpui::px(0.0)).rounded_t(gpui::px(0.0));
+            slot.top(gpui::relative(1.0)).mt(css(-10.0)).pb(css(24.0))
+        };
+        wrap.child(slot.child(panel))
     }
 
     fn bubble(&self, turn: &ChatTurn) -> Div {

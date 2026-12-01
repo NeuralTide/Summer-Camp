@@ -279,7 +279,7 @@ All optional; each platform ships unsigned when its secrets are absent.
   `CAMP_START_PAGE` selects the screen: `home`, `library`, `build`,
   `transfer`, `profile`, `settings`, `course`, `course:<id>`,
   `sources:<id>`, `lesson`, `exercise:<n>`, `results`, `quiz-results`,
-  `provenance`, `docks`, `tutor`, `tutor:empty`, and
+  `provenance`, `docks`, `tutor`, `tutor:empty`, `build:tray`, and
   `exercise:<n>:pick=<option>`, which answers a choice exercise and checks it. `RUST_LOG=info` turns on logging.
 - Screenshots do not work under Xvfb (lavapipe presents black frames), so
   `tools/parity.sh OUT [name ...]` runs the release build on headless sway
@@ -302,8 +302,8 @@ All optional; each platform ships unsigned when its secrets are absent.
   hints use a bare `<code>`, which Chrome sets in the system `monospace`
   (a different face per OS, and taller line boxes) where native uses Plex
   Mono.
-- Animations are mostly absent (the suggestion row drifts): the tray
-  slide, button lift on hover, the course head fading on scroll, unit signs
+- Animations are mostly absent (the suggestion row drifts and the tray
+  slides): button lift on hover, the course head fading on scroll, unit signs
   sticking while scrolling.
 - The source viewer shows the archive's text with the quote marked, not
   the archived page itself (the web app's iframe).

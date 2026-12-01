@@ -12,6 +12,7 @@ mkdir -p "$out"
 pages=(
   "library        /                          library"
   "build          /build                     build"
+  "build-tray     /build!.composer__chip      build:tray"
   "transfer       /transfer                  transfer"
   "profile        /profile                   profile"
   "settings       /settings                  settings"
@@ -45,6 +46,10 @@ for row in "${pages[@]}"; do
   # Remove previous outputs so a failed capture cannot masquerade as a fresh pair.
   for suffix in web native side diff; do rm -f "$out/$name.$suffix.png"; done
   script=""; data=""; fixture=""
+  # PATH!SELECTOR clicks SELECTOR once the page is up.
+  if [[ $web == *!* ]]; then
+    script="(await until('${web#*!}')).click(); await sleep(700);"; web=${web%%!*}
+  fi
   if [[ $web == @* ]]; then
     step=${web#@}; web=/course/course-smoke
     pick=""; [[ $step == *+* ]] && { pick=${step#*+}; step=${step%+*}; }
