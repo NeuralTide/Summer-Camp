@@ -14,9 +14,19 @@ impl CampApp {
         p.ordering.clear();
         p.pairings.clear();
         p.categories.clear();
+        p.pick_left = None;
+        p.pick_right = None;
+        p.pick_item = None;
+        p.rating = None;
+        p.active_blank = 0;
         let kind = &p.session.exercises[index].kind;
+        p.blanks = match kind {
+            PlayableKind::FillBlank { blank_count, .. } => vec![String::new(); *blank_count],
+            _ => vec![],
+        };
         let fields = match kind {
-            PlayableKind::FillBlank { blank_count, .. } => *blank_count,
+            // A word bank fills slots by tapping tiles; free text gets inputs.
+            PlayableKind::FillBlank { blank_count, word_bank: None } => *blank_count,
             PlayableKind::ShortAnswer { .. } => 1,
             _ => 0,
         };
@@ -40,7 +50,11 @@ impl CampApp {
                         } else {
                             Chrome::Field
                         })
-                        .placeholder(format!("Answer {}", i + 1))
+                        .placeholder(if matches!(kind, PlayableKind::ShortAnswer { .. }) {
+                            "Type your answer…".to_string()
+                        } else {
+                            format!("Answer {}", i + 1)
+                        })
                 })
             })
             .collect();
@@ -81,8 +95,8 @@ impl CampApp {
             PlayableKind::TrueFalse => Answer::Boolean {
                 value: selected()? == 0,
             },
-            PlayableKind::FillBlank { .. } => {
-                let values = values();
+            PlayableKind::FillBlank { word_bank, .. } => {
+                let values = if word_bank.is_some() { p.blanks.clone() } else { values() };
                 if values.iter().any(|s| s.trim().is_empty()) {
                     return Err(EngineError::invalid("Fill every blank."));
                 }
@@ -125,11 +139,11 @@ impl CampApp {
                     })
                     .collect::<Result<Vec<_>>>()?,
             },
-            PlayableKind::Flashcard { .. } => {
-                return Err(EngineError::invalid(
-                    "Reveal the card and rate your recall.",
-                ));
-            }
+            PlayableKind::Flashcard { .. } => Answer::SelfRated {
+                value: p
+                    .rating
+                    .ok_or_else(|| EngineError::invalid("Reveal the card and rate your recall."))?,
+            },
         })
     }
     pub fn submit(&mut self, answer: Answer, cx: &mut Context<Self>) -> Result<()> {
@@ -399,25 +413,6 @@ impl CampApp {
             Some(index) => {
                 let ex = &s.exercises[index];
                 inner = inner
-                    .child(camp_ui::markdown::markdown(&ex.prompt).mb(css(18.0)))
-                    .children(ex.code.as_ref().map(|code| {
-                        Plank::default()
-                            .fill(Rgba::rgb(0x1d1b16))
-                            .el()
-                            .p(css(15.0))
-                            .mb(css(16.0))
-                            .font_family(font::MONO)
-                            .text_size(css(13.0))
-                            .text_color(style::color(Rgba::rgb(0xf5f4ef)))
-                            .child(code.source.clone())
-                    }))
-                    .children(ex.hint.as_ref().map(|h| {
-                        div()
-                            .mb(css(14.0))
-                            .text_size(css(13.0))
-                            .text_color(style::color(color::INK_FAINT))
-                            .child(format!("Hint: {h}"))
-                    }))
                     .child(self.exercise_controls(p, ex, cx));
                 if quiz && p.feedback.is_none() {
                     inner = inner.child(
@@ -541,6 +536,7 @@ impl CampApp {
         };
         let flashcard_unrated = !reading
             && p.feedback.is_none()
+            && p.rating.is_none()
             && p.index
                 .map(|i| matches!(s.exercises[i].kind, camp_core::session::PlayableKind::Flashcard { .. }))
                 .unwrap_or(false);

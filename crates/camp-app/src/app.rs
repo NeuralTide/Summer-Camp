@@ -69,15 +69,9 @@ pub enum Action {
     DiscoverVoice,
     BackToPlayer,
     NotesDone,
-    Select(usize),
-    Pair(usize, usize),
-    Category(usize, usize),
-    Move(usize, bool),
     Check,
     DontKnow,
     Next,
-    Reveal,
-    Rate(camp_core::grading::SelfRating),
     Chat,
     StopChat,
     Voice,
@@ -105,6 +99,37 @@ pub struct Playing {
     pub ordering: Vec<String>,
     pub categories: Vec<Option<usize>>,
     pub revealed: bool,
+    /// Match pairs: a tile picked on one side, waiting for its partner.
+    pub pick_left: Option<usize>,
+    pub pick_right: Option<usize>,
+    /// Categorize: the item picked, waiting for a bucket.
+    pub pick_item: Option<usize>,
+    /// Fill-blank word bank: the word in each slot, and the slot to fill next.
+    pub blanks: Vec<String>,
+    pub active_blank: usize,
+    /// Flashcard self-rating, submitted by Check.
+    pub rating: Option<camp_core::grading::SelfRating>,
+}
+impl Playing {
+    /// A session at its first step, nothing answered yet.
+    pub fn new(session: Session) -> Self {
+        Self {
+            session,
+            index: None,
+            feedback: None,
+            selected: vec![],
+            pairings: vec![],
+            ordering: vec![],
+            categories: vec![],
+            revealed: false,
+            pick_left: None,
+            pick_right: None,
+            pick_item: None,
+            blanks: vec![],
+            active_blank: 0,
+            rating: None,
+        }
+    }
 }
 pub struct CampApp {
     pub lecture: Option<Entity<crate::lecture::LectureView>>,
@@ -368,6 +393,10 @@ impl CampApp {
     /// memory; nothing is written until a session completes.
     fn smoke_start(&mut self, cx: &mut Context<Self>) {
         let want = std::env::var("CAMP_START_PAGE").unwrap_or_default();
+        let (want, step) = match want.split_once(':') {
+            Some((w, n)) => (w.to_owned(), n.parse().unwrap_or(0)),
+            None => (want, 0),
+        };
         if want != "lesson" && want != "exercise" {
             return;
         }
@@ -381,19 +410,11 @@ impl CampApp {
         let Ok(session) = engine.start_session(&course, Some(&lesson), SessionKind::Lesson, None) else {
             return;
         };
-        self.playing = Some(Playing {
-            session,
-            index: None,
-            feedback: None,
-            selected: vec![],
-            pairings: vec![],
-            ordering: vec![],
-            categories: vec![],
-            revealed: false,
-        });
+        self.playing = Some(Playing::new(session));
         self.page = Page::Player;
         if want == "exercise" {
-            self.prepare_exercise(0, cx);
+            let last = self.playing.as_ref().map_or(0, |p| p.session.exercises.len().saturating_sub(1));
+            self.prepare_exercise(step.min(last), cx);
         }
     }
     pub fn field(&self, key: &str, cx: &App) -> String {
@@ -586,16 +607,7 @@ impl CampApp {
                     .engine()?
                     .start_session(&id, lesson.as_deref(), kind, None)?;
                 self.last_course = Some(id);
-                self.playing = Some(Playing {
-                    session,
-                    index: None,
-                    feedback: None,
-                    selected: vec![],
-                    pairings: vec![],
-                    ordering: vec![],
-                    categories: vec![],
-                    revealed: false,
-                });
+                self.playing = Some(Playing::new(session));
                 self.page = Page::Player;
             }
             Action::Quiz(id, lesson_ids, adaptive, limit) => {
@@ -614,16 +626,7 @@ impl CampApp {
                     }),
                 )?;
                 self.last_course = Some(id);
-                self.playing = Some(Playing {
-                    session,
-                    index: None,
-                    feedback: None,
-                    selected: vec![],
-                    pairings: vec![],
-                    ordering: vec![],
-                    categories: vec![],
-                    revealed: false,
-                });
+                self.playing = Some(Playing::new(session));
                 self.page = Page::Player;
             }
             Action::BuildIt => self.interview_build()?,
@@ -780,47 +783,6 @@ impl CampApp {
             }
             Action::BackToPlayer => self.page = Page::Player,
             Action::NotesDone => self.prepare_exercise(0, cx),
-            Action::Select(index) => {
-                if let Some(p) = &mut self.playing
-                    && p.feedback.is_none() {
-                        if matches!(
-                            p.session.exercises[p.index.unwrap()].kind,
-                            camp_core::session::PlayableKind::MultiSelect { .. }
-                        ) {
-                            if p.selected.contains(&index) {
-                                p.selected.retain(|i| *i != index);
-                            } else {
-                                p.selected.push(index);
-                            }
-                        } else {
-                            p.selected = vec![index];
-                        }
-                    }
-            }
-            Action::Pair(i, j) => {
-                if let Some(p) = &mut self.playing
-                    && p.feedback.is_none() {
-                        p.pairings[i] = Some(j);
-                    }
-            }
-            Action::Category(i, j) => {
-                if let Some(p) = &mut self.playing
-                    && p.feedback.is_none() {
-                        p.categories[i] = Some(j);
-                    }
-            }
-            Action::Move(i, up) => {
-                if let Some(p) = &mut self.playing {
-                    let j = if up {
-                        i.saturating_sub(1)
-                    } else {
-                        (i + 1).min(p.ordering.len() - 1)
-                    };
-                    if p.feedback.is_none() {
-                        p.ordering.swap(i, j);
-                    }
-                }
-            }
             Action::Check => {
                 let answer = self.collect_answer(cx)?;
                 self.submit(answer, cx)?;
@@ -845,12 +807,6 @@ impl CampApp {
                     self.page = Page::Results;
                 }
             }
-            Action::Reveal => {
-                if let Some(p) = &mut self.playing {
-                    p.revealed = true;
-                }
-            }
-            Action::Rate(value) => self.submit(Answer::SelfRated { value }, cx)?,
             Action::Chat => self.chat(cx)?,
             Action::Voice => {
                 self.ensure_voice()?;

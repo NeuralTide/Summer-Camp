@@ -37,10 +37,12 @@ pub enum Icon {
     Info,
     Transfer,
     Clock,
+    /// The exercise hint's light bulb (inline in ExercisePlayer.tsx).
+    Bulb,
 }
 
 impl Icon {
-    pub const ALL: [Icon; 24] = [
+    pub const ALL: [Icon; 25] = [
         Icon::Home,
         Icon::Sparkle,
         Icon::Path,
@@ -65,6 +67,7 @@ impl Icon {
         Icon::Info,
         Icon::Transfer,
         Icon::Clock,
+        Icon::Bulb,
     ];
 
     pub fn name(self) -> &'static str {
@@ -93,6 +96,7 @@ impl Icon {
             Icon::Info => "info",
             Icon::Transfer => "transfer",
             Icon::Clock => "clock",
+            Icon::Bulb => "bulb",
         }
     }
 
@@ -111,6 +115,7 @@ impl Icon {
             | Icon::ChevronRight
             | Icon::Trash
             | Icon::Clock => 16.0,
+            Icon::Bulb => 14.0,
             Icon::Dumbbell | Icon::Kebab | Icon::Trophy | Icon::Info | Icon::Transfer => 18.0,
         }
     }

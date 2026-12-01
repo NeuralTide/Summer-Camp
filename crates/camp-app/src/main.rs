@@ -4,6 +4,7 @@ mod app;
 mod build;
 mod course;
 mod exercise;
+mod exercises;
 mod interactive;
 mod lecture;
 mod library;

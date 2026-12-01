@@ -1,0 +1,227 @@
+{
+ "id": "course-smoke",
+ "slug": "smoke",
+ "title": "Smoke test course",
+ "topic": "Smoke testing",
+ "description": "Fixture with every exercise type.",
+ "level": "beginner",
+ "status": "ready",
+ "curation": "manual",
+ "buildConfig": {},
+ "color": "#769826",
+ "units": [
+  {
+   "id": "unit-1",
+   "title": "All types",
+   "description": "",
+   "lessons": [
+    {
+     "id": "lesson-all",
+     "title": "Every exercise type",
+     "objective": "Exercise the player",
+     "kind": "concept",
+     "notes": "# Every type\n\nInline $x^2$ maths and **bold** text.\n\n$$\\frac{1}{2}$$",
+     "exercises": [
+      {
+       "type": "multiple_choice",
+       "prompt": "Which planet is largest?",
+       "choices": [
+        "Mercury",
+        "Jupiter",
+        "Mars"
+       ],
+       "answer": "Jupiter",
+       "id": "ex-0",
+       "explanation": "Fixture explanation.",
+       "difficulty": 1,
+       "tags": [
+        "smoke"
+       ]
+      },
+      {
+       "type": "multi_select",
+       "prompt": "Which are prime?",
+       "choices": [
+        "2",
+        "4",
+        "5",
+        "9"
+       ],
+       "answers": [
+        "2",
+        "5"
+       ],
+       "id": "ex-1",
+       "explanation": "Fixture explanation.",
+       "difficulty": 1,
+       "tags": [
+        "smoke"
+       ]
+      },
+      {
+       "type": "true_false",
+       "prompt": "Water boils at 100 \u00b0C at sea level.",
+       "answer": true,
+       "id": "ex-2",
+       "explanation": "Fixture explanation.",
+       "difficulty": 1,
+       "tags": [
+        "smoke"
+       ]
+      },
+      {
+       "type": "fill_blank",
+       "prompt": "The ___ orbits the ___.",
+       "blanks": [
+        {
+         "accepted": [
+          "Moon"
+         ]
+        },
+        {
+         "accepted": [
+          "Earth"
+         ]
+        }
+       ],
+       "wordBank": [
+        "Moon",
+        "Earth",
+        "Sun"
+       ],
+       "id": "ex-3",
+       "explanation": "Fixture explanation.",
+       "difficulty": 1,
+       "tags": [
+        "smoke"
+       ]
+      },
+      {
+       "type": "fill_blank",
+       "prompt": "Two plus two is ___.",
+       "blanks": [
+        {
+         "accepted": [
+          "four",
+          "4"
+         ]
+        }
+       ],
+       "id": "ex-4",
+       "explanation": "Fixture explanation.",
+       "difficulty": 1,
+       "tags": [
+        "smoke"
+       ]
+      },
+      {
+       "type": "match_pairs",
+       "prompt": "Match the capital to its country.",
+       "pairs": [
+        {
+         "left": "France",
+         "right": "Paris"
+        },
+        {
+         "left": "Japan",
+         "right": "Tokyo"
+        },
+        {
+         "left": "Kenya",
+         "right": "Nairobi"
+        }
+       ],
+       "id": "ex-5",
+       "explanation": "Fixture explanation.",
+       "difficulty": 1,
+       "tags": [
+        "smoke"
+       ]
+      },
+      {
+       "type": "order_sequence",
+       "prompt": "Order from smallest to largest.",
+       "items": [
+        "Atom",
+        "Cell",
+        "Organ",
+        "Body"
+       ],
+       "id": "ex-6",
+       "explanation": "Fixture explanation.",
+       "difficulty": 1,
+       "tags": [
+        "smoke"
+       ]
+      },
+      {
+       "type": "categorize",
+       "prompt": "Sort the animals.",
+       "categories": [
+        "Mammal",
+        "Bird"
+       ],
+       "items": [
+        {
+         "text": "Dog",
+         "category": "Mammal"
+        },
+        {
+         "text": "Eagle",
+         "category": "Bird"
+        },
+        {
+         "text": "Whale",
+         "category": "Mammal"
+        },
+        {
+         "text": "Owl",
+         "category": "Bird"
+        }
+       ],
+       "id": "ex-7",
+       "explanation": "Fixture explanation.",
+       "difficulty": 1,
+       "tags": [
+        "smoke"
+       ]
+      },
+      {
+       "type": "short_answer",
+       "prompt": "Why is the sky blue?",
+       "keyPoints": [
+        "Rayleigh scattering"
+       ],
+       "exemplar": "Short wavelengths scatter more.",
+       "minWords": 5,
+       "id": "ex-8",
+       "explanation": "Fixture explanation.",
+       "difficulty": 1,
+       "tags": [
+        "smoke"
+       ]
+      },
+      {
+       "type": "flashcard",
+       "prompt": "What is the powerhouse of the cell?",
+       "back": "The mitochondrion.",
+       "id": "ex-9",
+       "explanation": "Fixture explanation.",
+       "difficulty": 1,
+       "tags": [
+        "smoke"
+       ]
+      }
+     ],
+     "citations": [],
+     "authored": true
+    }
+   ]
+  }
+ ],
+ "sources": [],
+ "claims": [],
+ "researchNotes": "",
+ "createdAt": "2026-11-30T00:00:00.000Z",
+ "updatedAt": "2026-11-30T00:00:00.000Z"
+}
