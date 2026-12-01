@@ -20,6 +20,7 @@ pages=(
   # Lesson player: reached by clicking in the web app. "read" is the notes
   # page; a number puts that exercise of tools/smoke-data first.
   "reading        @read                      lesson"
+  "tutor          @tutor                     tutor:empty"
   "ex-choice      @0                         exercise:0"
   "ex-multi       @1                         exercise:0"
   "ex-truefalse   @2                         exercise:0"
@@ -30,6 +31,11 @@ pages=(
   "ex-categorize  @7                         exercise:0"
   "ex-short       @8                         exercise:0"
   "ex-flashcard   @9                         exercise:0"
+  # Feedback: @<n>+<text> picks the option of exercise n with that text, then
+  # checks. Option order is shuffled per session, so expect some diff here.
+  "fb-right       @0+Jupiter                 exercise:0:pick=Jupiter"
+  "fb-wrong       @0+Mercury                 exercise:0:pick=Mercury"
+  "fb-truefalse   @2+False                   exercise:0:pick=False"
 )
 want=("$@")
 status=0
@@ -41,8 +47,9 @@ for row in "${pages[@]}"; do
   script=""; data=""; fixture=""
   if [[ $web == @* ]]; then
     step=${web#@}; web=/course/course-smoke
+    pick=""; [[ $step == *+* ]] && { pick=${step#*+}; step=${step%+*}; }
     fixture=$(mktemp -d); data=$fixture/data; cp -r "$root/tools/smoke-data" "$data"
-    if [ "$step" != read ]; then
+    if [[ $step =~ ^[0-9]+$ ]]; then
       python3 - "$data/courses/course-smoke.json" "$step" <<'PY'
 import json, sys
 p, k = sys.argv[1], int(sys.argv[2])
@@ -53,7 +60,9 @@ json.dump(c, open(p, "w"))
 PY
     fi
     script="(await until('.node')).click(); (await until('.node-panel__action')).click(); await until('.player');"
-    [ "$step" != read ] && script+=" await sleep(300); (await until('.player__nav .btn--primary')).click(); await sleep(400);"
+    [[ $step =~ ^[0-9]+$ ]] && script+=" await sleep(300); (await until('.player__nav .btn--primary')).click(); await sleep(400);"
+    [ -n "$pick" ] && script+=" (await until('.choice')); [...document.querySelectorAll('.choice')].find((c) => c.textContent.includes('$pick')).click(); await sleep(200); document.querySelector('.player__nav .btn--primary').click(); await until('.verdict'); await sleep(900);"
+    [ "$step" = tutor ] && script+=" (await until('.chat-tab')).click(); await until('.chat-dock'); await sleep(600);"
   fi
   METAHARNESS_DIR=$data SCRIPT=$script "$root/tools/capture-web.sh" "$out/$name.web.png" "$web" || { echo "web capture failed: $name" >&2; status=1; [ -z "$fixture" ] || rm -rf "$fixture"; continue; }
   METAHARNESS_DIR=$data "$root/tools/capture-native.sh" "$out/$name.native.png" "$native" 6 || { echo "native capture failed: $name" >&2; status=1; [ -z "$fixture" ] || rm -rf "$fixture"; continue; }

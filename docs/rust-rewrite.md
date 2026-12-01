@@ -279,7 +279,8 @@ All optional; each platform ships unsigned when its secrets are absent.
   `CAMP_START_PAGE` selects the screen: `home`, `library`, `build`,
   `transfer`, `profile`, `settings`, `course`, `course:<id>`,
   `sources:<id>`, `lesson`, `exercise:<n>`, `results`, `quiz-results`,
-  `provenance`, `docks`, `tutor`. `RUST_LOG=info` turns on logging.
+  `provenance`, `docks`, `tutor`, `tutor:empty`, and
+  `exercise:<n>:pick=<option>`, which answers a choice exercise and checks it. `RUST_LOG=info` turns on logging.
 - Screenshots do not work under Xvfb (lavapipe presents black frames), so
   `tools/parity.sh OUT [name ...]` runs the release build on headless sway
   and captures it with grim, captures the web app with headless Chromium on
@@ -292,8 +293,11 @@ All optional; each platform ships unsigned when its secrets are absent.
 
 ## Remaining differences from the web app
 
-- Two differences are left on purpose, because they are web bugs rather
-  than design. The outline editor's lesson row is wider than the course
+- Three differences are left on purpose, because they are web bugs rather
+  than design. `--plank-shadow` is declared on `:root`, so it captures the
+  root `--ledge` once: the verdict, setup card, node panel and others that
+  set their own `--ledge` all show the default cream ledge in the web.
+  Native draws the coloured ledge the CSS asks for. The outline editor's lesson row is wider than the course
   column at 1440px, so the web draws it under the rail. Settings' install
   hints use a bare `<code>`, which Chrome sets in the system `monospace`
   (a different face per OS, and taller line boxes) where native uses Plex
@@ -306,8 +310,8 @@ All optional; each platform ships unsigned when its secrets are absent.
 
 ## Next steps
 
-1. Run `tools/parity.sh` in CI and fail on a regression; add Home, results
-   and the docks to its page list.
+1. Run `tools/parity.sh` in CI and fail on a regression. Results can't be
+   compared yet (native uses a canned score), and Home is native-only.
 2. Manual testing of voice on each platform; connect voice to the player.
 
 Voice and sound share cpal 0.18.2 so Cargo can link one ALSA implementation.

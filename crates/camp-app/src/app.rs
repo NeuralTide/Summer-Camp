@@ -446,8 +446,14 @@ impl CampApp {
     /// memory; nothing is written until a session completes.
     fn smoke_start(&mut self, cx: &mut Context<Self>) {
         let want = std::env::var("CAMP_START_PAGE").unwrap_or_default();
+        // `tutor:empty` opens the dock before anything is asked.
+        let empty = want.ends_with(":empty");
+        // `exercise:<n>:pick=<text>` chooses the option with that text and
+        // checks it, for the feedback state. By text, because option order
+        // is shuffled by the (random) session id.
+        let pick: Option<String> = want.split_once(":pick=").map(|(_, t)| t.to_owned());
         let (want, step) = match want.split_once(':') {
-            Some((w, n)) => (w.to_owned(), n.parse().unwrap_or(0)),
+            Some((w, n)) => (w.to_owned(), n.split(':').next().unwrap_or("").parse().unwrap_or(0)),
             None => (want, 0),
         };
         if want == "results" || want == "quiz-results" {
@@ -512,14 +518,29 @@ impl CampApp {
         if tutor {
             self.ensure_provenance();
             self.chat_open = true;
-            self.lesson_messages = vec![
+            self.lesson_messages = if empty { Vec::new() } else { vec![
                 ("You".into(), "Why does that follow?".into()),
                 ("Tutor".into(), "Because **each step** keeps $x$ the same.".into()),
-            ];
+            ] };
         }
         if want == "exercise" {
             let last = self.playing.as_ref().map_or(0, |p| p.session.exercises.len().saturating_sub(1));
             self.prepare_exercise(step.min(last), cx);
+            if let Some(text) = pick {
+                if let Some(p) = self.playing.as_mut()
+                    && let Some(i) = p.index
+                {
+                    let options: Vec<String> = match &p.session.exercises[i].kind {
+                        camp_core::session::PlayableKind::MultipleChoice { choices }
+                        | camp_core::session::PlayableKind::MultiSelect { choices } => choices.clone(),
+                        _ => vec!["True".into(), "False".into()],
+                    };
+                    p.selected = options.iter().position(|o| *o == text).into_iter().collect();
+                }
+                if let Err(e) = self.collect_answer(cx).and_then(|a| self.submit(a, cx)) {
+                    log::error!("smoke check failed: {e}");
+                }
+            }
         }
     }
     pub fn field(&self, key: &str, cx: &App) -> String {

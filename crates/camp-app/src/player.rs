@@ -550,13 +550,26 @@ impl CampApp {
                                 .text_size(css(13.5))
                                 .line_height(gpui::relative(1.5))
                                 .text_color(style::color(color::INK_SOFT))
-                                .child(camp_ui::markdown::inline(&f.result.feedback, color::INK_SOFT))
-                                .children(f.result.correct_answer.as_ref().filter(|_| !correct).map(|a| {
-                                    div()
-                                        .text_color(style::color(color::INK))
-                                        .font_weight(gpui::FontWeight::SEMIBOLD)
-                                        .child(format!("Answer: {a}"))
-                                })),
+                                // Plain text, as the web prints it, with the
+                                // answer run in after a space.
+                                .child({
+                                    let mut text = f.result.feedback.clone();
+                                    let mut marks = Vec::new();
+                                    if let Some(a) = f.result.correct_answer.as_ref().filter(|_| !correct) {
+                                        text.push(' ');
+                                        let start = text.len();
+                                        text.push_str(&format!("Answer: {a}"));
+                                        marks.push((
+                                            start..text.len(),
+                                            gpui::HighlightStyle {
+                                                color: Some(style::color(color::INK)),
+                                                font_weight: Some(gpui::FontWeight::SEMIBOLD),
+                                                ..Default::default()
+                                            },
+                                        ));
+                                    }
+                                    gpui::StyledText::new(text).with_highlights(marks)
+                                }),
                         )
                         .children(f.explanation.as_ref().map(|e| {
                             div()
@@ -658,9 +671,6 @@ impl CampApp {
             .children(verdict)
             .child(nav);
         let tutor = !quiz && s.lesson_id.is_some();
-        if tutor && !self.chat_open {
-            screen = screen.child(self.lesson_chat_tab(cx));
-        }
         if self.reporting
             && let Some(lesson) = &s.lesson_id
         {
@@ -670,13 +680,18 @@ impl CampApp {
         // the window each alone, a third each together, as in the web app.
         let docks = self.viewer.is_some() as u8 + (tutor && self.chat_open) as u8;
         let width = gpui::relative(if docks == 2 { 1.0 / 3.0 } else { 0.5 });
-        let mut row = div().flex().size_full().bg(style::color(color::PAPER));
+        let mut row = div().relative().flex().size_full().bg(style::color(color::PAPER));
         if let Some(viewer) = self.source_viewer(width, cx) {
             row = row.child(viewer);
         }
         row = row.child(div().flex_1().min_w_0().h_full().child(screen));
         if tutor && self.chat_open {
             row = row.child(self.lesson_chat_dock(&s.lesson_title, width, cx));
+        }
+        if tutor {
+            // The handle rides the dock's edge, above its shadow, open or not.
+            let right = if self.chat_open { width } else { gpui::relative(0.0) };
+            row = row.child(self.lesson_chat_tab(right, cx));
         }
         row
     }
@@ -685,9 +700,9 @@ impl CampApp {
 const STARTERS: [&str; 3] = ["Explain this more simply", "Why does that follow?", "Give me another example"];
 
 impl CampApp {
-    /// `.chat-tab`: the closed tutor's handle on the right edge.
-    fn lesson_chat_tab(&self, cx: &Context<Self>) -> Div {
-        div().absolute().right_0().top_0().bottom_0().flex().items_center().child(
+    /// `.chat-tab`: the tutor's handle, on the right edge or the dock's.
+    fn lesson_chat_tab(&self, right: gpui::DefiniteLength, cx: &Context<Self>) -> Div {
+        div().absolute().right(right).top_0().bottom_0().flex().items_center().child(
             Plank::default()
                 .el()
                 .id("chat-tab")
@@ -705,7 +720,7 @@ impl CampApp {
                 .cursor_pointer()
                 .hover(|s| s.bg(style::color(color::CREAM)).text_color(style::color(color::INK)))
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.chat_open = true;
+                    this.chat_open = !this.chat_open;
                     cx.notify();
                 }))
                 .child(icon(Icon::Sparkle, 15.0))
@@ -819,7 +834,15 @@ impl CampApp {
             )
             .child(feed);
         if self.lesson_messages.is_empty() && !thinking {
-            let mut starters = div().flex().flex_wrap().gap(css(8.0)).flex_none().px(css(18.0)).pb(css(4.0));
+            // `.chat__replies.chat-dock__starters`: centred, 12px under.
+            let mut starters = div()
+                .flex()
+                .flex_wrap()
+                .justify_center()
+                .gap(css(8.0))
+                .flex_none()
+                .px(css(18.0))
+                .pb(css(4.0 + 12.0));
             for (i, s) in STARTERS.iter().enumerate() {
                 let text = s.to_string();
                 starters = starters.child(
@@ -853,7 +876,7 @@ impl CampApp {
                         div().flex().justify_end().mt(css(8.0)).child(
                             Button::new("lesson-ask", if thinking { "…" } else { "Ask" })
                                 .size(Size::Sm)
-                                .disabled(self.busy)
+                                .disabled(self.busy || self.field("lesson-chat", cx).trim().is_empty())
                                 .on_click(cx.listener(|this, _, w, cx| this.dispatch(Action::Chat, w, cx))),
                         ),
                     ),
