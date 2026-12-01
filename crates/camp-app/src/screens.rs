@@ -1,105 +1,69 @@
+//! Routing: which screen the current page shows, inside or over the shell.
 use crate::{
     app::{Action, CampApp, Page},
     style::css,
 };
-use camp_theme::font;
 use camp_ui::{
-    card::card,
-
-    markdown::markdown,
-    shell::{Route, Shell, Sidebar},
+    button::{Button, Size, Variant},
+    icon::Icon,
+    shell::{Route, Shell, Sidebar, page, pagehead},
 };
-use gpui::{AnyElement, Context, Div, FontWeight, Window, div, prelude::*};
-fn title(text: impl Into<gpui::SharedString>) -> Div {
-    div()
-        .font_family(font::DISPLAY)
-        .font_weight(FontWeight(600.0))
-        .text_size(css(26.0))
-        .child(text.into())
-}
-fn paragraph(text: impl Into<gpui::SharedString>) -> Div {
-    div()
-        .text_size(css(15.5))
-        .line_height(gpui::relative(1.6))
-        .child(text.into())
-}
-fn row() -> Div {
-    div().flex().flex_wrap().items_center().gap(css(12.0))
-}
-fn stack() -> Div {
-    div().flex().flex_col().gap(css(18.0))
-}
+use gpui::{AnyElement, Context, Div, Window, div, prelude::*};
+
 impl CampApp {
     pub fn screen(&self, cx: &Context<Self>) -> AnyElement {
-        // Ported screens lay out their own `.page`; the rest share the
-        // default 900px column until they are ported.
         match &self.page {
-            Page::Nav(Route::Settings) => return self.settings(cx).into_any_element(),
-            Page::Nav(Route::Library) => return self.library(cx).into_any_element(),
-            Page::Nav(Route::Profile) => return self.profile(cx).into_any_element(),
-            Page::Nav(Route::Transfer) => return self.transfer(cx).into_any_element(),
-            Page::Nav(Route::Build) => return self.build_screen(cx).into_any_element(),
-            Page::Course(id) => return self.course_screen(id, cx).into_any_element(),
-            Page::Nav(Route::Home) => return self.home(cx).into_any_element(),
-            Page::Sources(id) => return self.sources(id, cx).into_any_element(),
-            Page::SourceClaim(id, claim) => return self.source_claim(id, claim, cx).into_any_element(),
-            _ => {}
-        }
-        camp_ui::shell::page(Some(900.0), false)
-            .child(div().flex().flex_col().gap(css(18.0)).child(self.legacy_screen(cx)))
-            .into_any_element()
-    }
-    fn legacy_screen(&self, cx: &Context<Self>) -> AnyElement {
-        match &self.page{
-            Page::Nav(Route::Home)=>unreachable!("handled in screen()"),
-            Page::Nav(Route::Library)=>unreachable!("handled in screen()"),
-            Page::Nav(Route::Build)=>unreachable!("handled in screen()"),
-            Page::Nav(Route::Transfer)=>unreachable!("handled in screen()"),
-            Page::Nav(Route::Profile)=>unreachable!("handled in screen()"),
-            Page::Nav(Route::Settings)=>unreachable!("handled in screen()"),
-            Page::Course(_)=>unreachable!("handled in screen()"),
-            Page::Player=>unreachable!("rendered full-screen"),
-            Page::Results=>unreachable!("rendered full-screen"),
-            Page::Sources(_)=>unreachable!("handled in screen()"),
-            Page::Lecture=>{let mut page=stack();if let Some(lecture)=&self.lecture{page=page.child(lecture.clone());}page.into_any_element()},
-            Page::Widget=>{let mut page=stack().child(title("Interactive lesson")).child(self.button("reset-widget","Reset",Action::ResetWidget,cx));if let Some(widget)=&self.widget{page=page.child(widget.clone());}page.into_any_element()},
-            Page::SourceClaim(..)=>unreachable!("handled in screen()"),
+            Page::Nav(Route::Home) => self.home(cx).into_any_element(),
+            Page::Nav(Route::Build) => self.build_screen(cx).into_any_element(),
+            Page::Nav(Route::Library) => self.library(cx).into_any_element(),
+            Page::Nav(Route::Transfer) => self.transfer(cx).into_any_element(),
+            Page::Nav(Route::Profile) => self.profile(cx).into_any_element(),
+            Page::Nav(Route::Settings) => self.settings(cx).into_any_element(),
+            Page::Course(id) => self.course_screen(id, cx).into_any_element(),
+            Page::Sources(id) => self.sources(id, cx).into_any_element(),
+            Page::SourceClaim(id, claim) => self.source_claim(id, claim, cx).into_any_element(),
+            Page::Lecture => self.lecture_page().into_any_element(),
+            Page::Widget => self.widget_page(cx).into_any_element(),
+            // Drawn over the whole window by `render`.
+            Page::Player | Page::Results => div().into_any_element(),
         }
     }
-    pub fn chat_panel(&self, cx: &Context<Self>) -> Div {
-        let mut panel = card().child(title("Tutor"));
-        for (role, text) in &self.messages {
-            panel = panel.child(
+
+    /// A narrated lecture (native addition).
+    fn lecture_page(&self) -> Div {
+        page(Some(900.0), false)
+            .child(pagehead("Summer Camp", "Lecture", None))
+            .children(self.lecture.clone())
+    }
+
+    /// An agent-made interactive widget (native addition).
+    fn widget_page(&self, cx: &Context<Self>) -> Div {
+        page(Some(900.0), false)
+            .child(
                 div()
-                    .mt(css(14.0))
-                    .child(paragraph(role.clone()).font_weight(FontWeight(600.0)))
-                    .child(markdown(text)),
-            );
-        }
-        panel = panel.child(self.fields["chat"].clone());
-        panel = panel.child(
-            row()
-                .child(self.button(
-                    "voice",
-                    if self.listening {
-                        "Stop microphone"
-                    } else {
-                        "Microphone"
-                    },
-                    Action::Voice,
-                    cx,
-                ))
-                .child(self.button("speak", "Read aloud", Action::Speak, cx)),
-        );
-        panel.child(if self.busy {
-            self.button("stop-chat", "Stop", Action::StopChat, cx)
-        } else {
-            self.button("send-chat", "Send", Action::Chat, cx)
-        })
+                    .flex()
+                    .items_end()
+                    .justify_between()
+                    .gap(css(16.0))
+                    .child(pagehead("Summer Camp", "Interactive lesson", None))
+                    .child(
+                        div().mb(css(20.0)).child(
+                            Button::new("reset-widget", "Reset")
+                                .size(Size::Sm)
+                                .variant(Variant::Flat)
+                                .icon(Icon::Clock, 14.0)
+                                .on_click(cx.listener(|this, _, w, cx| this.dispatch(Action::ResetWidget, w, cx))),
+                        ),
+                    ),
+            )
+            .children(self.widget.clone())
     }
 }
 impl gpui::Render for CampApp {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The web sidebar lights Home inside a course because its Home led to
+        // the last course. Here Home is the tutor chat, so Courses is the
+        // parent of a course page.
         let route = match &self.page {
             Page::Nav(route) => *route,
             Page::Course(_)

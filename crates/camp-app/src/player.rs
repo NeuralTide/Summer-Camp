@@ -583,69 +583,204 @@ impl CampApp {
             .child(body)
             .children(verdict)
             .child(nav);
-        if !quiz {
-            screen = screen.child(self.lesson_chat_dock(cx));
+        let tutor = !quiz && s.lesson_id.is_some();
+        if tutor && !self.chat_open {
+            screen = screen.child(self.lesson_chat_tab(cx));
         }
         if self.reporting
             && let Some(lesson) = &s.lesson_id
         {
             screen = screen.child(self.report_dialog(&s.course_id, lesson, &s.lesson_title, cx));
         }
-        // An open source takes the left half; the lesson keeps the rest.
-        match self.source_viewer(cx) {
-            Some(viewer) => div()
-                .flex()
-                .size_full()
-                .bg(style::color(color::PAPER))
-                .child(viewer)
-                .child(div().flex_1().min_w_0().h_full().child(screen)),
-            None => screen,
+        // An open source docks on the left and the tutor on the right: half
+        // the window each alone, a third each together, as in the web app.
+        let docks = self.viewer.is_some() as u8 + (tutor && self.chat_open) as u8;
+        let width = gpui::relative(if docks == 2 { 1.0 / 3.0 } else { 0.5 });
+        let mut row = div().flex().size_full().bg(style::color(color::PAPER));
+        if let Some(viewer) = self.source_viewer(width, cx) {
+            row = row.child(viewer);
         }
+        row = row.child(div().flex_1().min_w_0().h_full().child(screen));
+        if tutor && self.chat_open {
+            row = row.child(self.lesson_chat_dock(&s.lesson_title, width, cx));
+        }
+        row
     }
 }
 
+const STARTERS: [&str; 3] = ["Explain this more simply", "Why does that follow?", "Give me another example"];
+
 impl CampApp {
-    /// The lesson tutor, docked at the right edge of the player. A tab when
-    /// closed, so a question asked on one step survives moving to the next.
-    fn lesson_chat_dock(&self, cx: &Context<Self>) -> Div {
-        if !self.chat_open {
-            return div().absolute().right(css(0.0)).top(css(120.0)).child(
-                Button::new("chat-tab", "Ask")
-                    .icon(Icon::Sparkle, 14.0)
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.chat_open = true;
-                        cx.notify();
-                    })),
+    /// `.chat-tab`: the closed tutor's handle on the right edge.
+    fn lesson_chat_tab(&self, cx: &Context<Self>) -> Div {
+        div().absolute().right_0().top_0().bottom_0().flex().items_center().child(
+            Plank::default()
+                .el()
+                .id("chat-tab")
+                .flex()
+                .flex_col()
+                .items_center()
+                .gap(css(7.0))
+                .py(css(16.0))
+                .px(css(9.0))
+                .rounded_l(css(14.0))
+                .rounded_r(css(0.0))
+                .text_size(css(12.0))
+                .font_weight(gpui::FontWeight::SEMIBOLD)
+                .text_color(style::color(color::INK_SOFT))
+                .cursor_pointer()
+                .hover(|s| s.bg(style::color(color::CREAM)).text_color(style::color(color::INK)))
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.chat_open = true;
+                    cx.notify();
+                }))
+                .child(icon(Icon::Sparkle, 15.0))
+                .children("Ask".chars().map(|c| div().child(c.to_string()))),
+        )
+    }
+
+    /// `.chat-dock`: the lesson tutor, docked on the right.
+    fn lesson_chat_dock(&self, title: &str, width: gpui::DefiniteLength, cx: &Context<Self>) -> Div {
+        let mut feed = div()
+            .id("chat-dock-feed")
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .p(css(18.0))
+            .flex()
+            .flex_col()
+            .gap(css(14.0));
+        let thinking = self.busy && self.reply_to_lesson;
+        if self.lesson_messages.is_empty() && !thinking {
+            feed = feed.child(
+                div()
+                    .mb(css(4.0))
+                    .text_size(css(13.0))
+                    .line_height(gpui::relative(1.6))
+                    .text_color(style::color(color::INK_FAINT))
+                    .child("Ask anything about this lesson. The tutor can see what you are reading and the sources behind it — it will not hand you an exercise answer, but it will help you get there."),
             );
         }
-        div()
-            .absolute()
-            .top_0()
-            .right_0()
-            .bottom_0()
-            .w(css(380.0))
-            .p(css(12.0))
+        feed = feed.children(
+            self.lesson_messages
+                .iter()
+                .map(|(role, text)| crate::build::chat_bubble(role != "You", text)),
+        );
+        if thinking {
+            feed = feed.child(
+                div().flex().child(
+                    Plank::default()
+                        .depth(camp_ui::card::Depth::Sm)
+                        .el()
+                        .flex()
+                        .items_center()
+                        .gap(css(10.0))
+                        .py(css(11.0))
+                        .px(css(15.0))
+                        .text_size(css(14.5))
+                        .text_color(style::color(color::INK_FAINT))
+                        .child(spinner("tutor-thinking", 16.0))
+                        .child("Thinking…"),
+                ),
+            );
+        }
+        let mut dock = div()
+            .w(width)
+            .h_full()
+            .flex_none()
+            .flex()
+            .flex_col()
+            .overflow_hidden()
+            .bg(style::color(color::PAPER))
+            .rounded_l(css(18.0))
+            .shadow(vec![gpui::BoxShadow {
+                color: style::color(color::INK.with_alpha(0.26)),
+                offset: gpui::point(gpui::px(0.0), gpui::px(0.0)),
+                blur_radius: css(30.0),
+                spread_radius: gpui::px(0.0),
+            }])
             .child(
                 div()
-                    .id("chat-dock")
-                    .size_full()
-                    .overflow_y_scroll()
+                    .flex()
+                    .items_start()
+                    .gap(css(12.0))
+                    .flex_none()
+                    .py(css(16.0))
+                    .px(css(18.0))
+                    .bg(style::color(color::CREAM))
+                    .border_b(css(1.0))
+                    .border_color(style::color(color::CREAM_DEEPER))
                     .child(
                         div()
                             .flex()
-                            .justify_end()
-                            .mb(css(8.0))
+                            .flex_col()
+                            .gap(css(3.0))
+                            .flex_1()
+                            .min_w_0()
+                            .child(eyebrow("Tutor"))
                             .child(
-                                Button::new("chat-close", "Hide")
-                                    .size(Size::Sm)
-                                    .variant(Variant::Flat)
-                                    .on_click(cx.listener(|this, _, _, cx| {
-                                        this.chat_open = false;
-                                        cx.notify();
-                                    })),
+                                div()
+                                    .font_family(font::DISPLAY)
+                                    .font_weight(gpui::FontWeight::BOLD)
+                                    .text_size(css(15.0))
+                                    .whitespace_nowrap()
+                                    .overflow_hidden()
+                                    .text_ellipsis()
+                                    .child(title.to_owned()),
                             ),
                     )
-                    .child(self.chat_panel(cx)),
+                    .child(
+                        Button::new("chat-close", "")
+                            .variant(Variant::Ghost)
+                            .size(Size::Icon)
+                            .icon(Icon::Cross, 16.0)
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.chat_open = false;
+                                cx.notify();
+                            })),
+                    ),
             )
+            .child(feed);
+        if self.lesson_messages.is_empty() && !thinking {
+            let mut starters = div().flex().flex_wrap().gap(css(8.0)).flex_none().px(css(18.0)).pb(css(4.0));
+            for (i, s) in STARTERS.iter().enumerate() {
+                let text = s.to_string();
+                starters = starters.child(
+                    div()
+                        .id(("starter", i))
+                        .py(css(8.0))
+                        .px(css(15.0))
+                        .rounded(css(999.0))
+                        .border(css(1.5))
+                        .border_color(style::color(color::ACCENT.mix(color::BORDER_SOFT, 0.45)))
+                        .bg(style::color(color::PAPER_RAISED))
+                        .shadow(style::shadows(&camp_theme::shadow::STICKER_SM))
+                        .text_size(css(13.0))
+                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _, w, cx| this.dispatch(Action::Ask(text.clone()), w, cx)))
+                        .child(*s),
+                );
+            }
+            dock = dock.child(starters);
+        }
+        dock.child(
+            div().flex_none().pt(css(12.0)).px(css(18.0)).pb(css(16.0)).child(
+                Plank::default()
+                    .el()
+                    .pt(css(14.0))
+                    .px(css(16.0))
+                    .pb(css(18.0))
+                    .child(div().text_size(css(15.0)).child(self.fields["lesson-chat"].clone()))
+                    .child(
+                        div().flex().justify_end().mt(css(8.0)).child(
+                            Button::new("lesson-ask", if thinking { "…" } else { "Ask" })
+                                .size(Size::Sm)
+                                .disabled(self.busy)
+                                .on_click(cx.listener(|this, _, w, cx| this.dispatch(Action::Chat, w, cx))),
+                        ),
+                    ),
+            ),
+        )
     }
 }

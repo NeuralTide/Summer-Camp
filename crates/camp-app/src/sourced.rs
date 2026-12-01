@@ -79,6 +79,8 @@ impl CampApp {
         }
         let course = p.session.course_id.clone();
         self.viewer = None;
+        // A new lesson starts a new conversation with its tutor.
+        self.lesson_messages.clear();
         self.provenance = self
             .engine
             .as_ref()
@@ -174,7 +176,7 @@ impl CampApp {
     }
 
     /// `.viewer`: the archived source, docked to the left of the lesson.
-    pub fn source_viewer(&self, cx: &Context<Self>) -> Option<Div> {
+    pub fn source_viewer(&self, width: gpui::DefiniteLength, cx: &Context<Self>) -> Option<Div> {
         let hit = self.viewer.as_ref()?;
         let page: gpui::AnyElement = match &self.viewer_text {
             None => div()
@@ -204,7 +206,7 @@ impl CampApp {
         let url = hit.source_url.clone();
         Some(
             div()
-                .w(gpui::relative(0.5))
+                .w(width)
                 .h_full()
                 .flex_none()
                 .flex()

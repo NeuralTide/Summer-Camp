@@ -69,6 +69,8 @@ pub enum Action {
     DontKnow,
     Next,
     Chat,
+    /// Send this text to the tutor (a starter question).
+    Ask(String),
     StopChat,
     Voice,
     Speak,
@@ -177,6 +179,10 @@ pub struct CampApp {
     /// The source open beside the lesson, and its archived text.
     pub viewer: Option<camp_engine::provenance::BlockSource>,
     pub viewer_text: Option<String>,
+    /// The lesson tutor's own conversation, cleared when the lesson changes.
+    pub lesson_messages: Vec<(String, String)>,
+    /// Which thread the pending tutor reply belongs to.
+    pub reply_to_lesson: bool,
     /// When the results confetti started.
     pub confetti_at: Option<std::time::Instant>,
     pub reporting: bool,
@@ -225,6 +231,7 @@ impl CampApp {
             ("topic", "I want to learn about…", true, String::new()),
             ("build-model", "Or type another", false, config.model.clone()),
             ("chat", "Ask me anything…", true, String::new()),
+            ("lesson-chat", "Ask about this lesson…", true, String::new()),
             ("model", "Default", false, config.model.clone()),
             (
                 "probe",
@@ -271,7 +278,7 @@ impl CampApp {
                         .placeholder(placeholder)
                         .chrome(if area { Chrome::Area } else { Chrome::Field })
                         // The interview composer sends on Enter, Shift-Enter breaks.
-                        .submit_on_enter(key == "topic" || key == "chat")
+                        .submit_on_enter(matches!(key, "topic" | "chat" | "lesson-chat"))
                         .with_text(value)
                 }),
             );
@@ -295,15 +302,17 @@ impl CampApp {
             }
         })
         .detach();
-        cx.subscribe(&fields["chat"], |this: &mut Self, _, event, cx| {
-            if matches!(event, camp_ui::input::InputEvent::Submit) {
-                if let Err(e) = this.chat(cx) {
-                    this.error = Some(e.to_string());
+        for key in ["chat", "lesson-chat"] {
+            cx.subscribe(&fields[key], |this: &mut Self, _, event, cx| {
+                if matches!(event, camp_ui::input::InputEvent::Submit) {
+                    if let Err(e) = this.chat(None, cx) {
+                        this.error = Some(e.to_string());
+                    }
+                    cx.notify();
                 }
-                cx.notify();
-            }
-        })
-        .detach();
+            })
+            .detach();
+        }
         cx.subscribe(&fields["build-model"], |this: &mut Self, input, event, cx| {
             if matches!(event, camp_ui::input::InputEvent::Changed) {
                 this.interview.model = input.read(cx).text().trim().to_owned();
@@ -399,6 +408,8 @@ impl CampApp {
             provenance: None,
             viewer: None,
             viewer_text: None,
+            lesson_messages: vec![],
+            reply_to_lesson: false,
             confetti_at: None,
             reporting: false,
             report_result: None,
@@ -439,7 +450,7 @@ impl CampApp {
             }
             return;
         }
-        if want == "provenance" {
+        if want == "provenance" || want == "docks" {
             // The source-check fixture, saved into this (smoke-test) data dir,
             // with its lesson open and its first cited source in the viewer.
             let Some(engine) = self.engine.clone() else { return };
@@ -457,8 +468,11 @@ impl CampApp {
             if let Some(hit) = first {
                 self.open_source(hit);
             }
+            self.chat_open = want == "docks";
             return;
         }
+        let tutor = want == "tutor";
+        let want = if tutor { "lesson".to_owned() } else { want };
         if want != "lesson" && want != "exercise" {
             return;
         }
@@ -474,6 +488,14 @@ impl CampApp {
         };
         self.playing = Some(Playing::new(session));
         self.page = Page::Player;
+        if tutor {
+            self.ensure_provenance();
+            self.chat_open = true;
+            self.lesson_messages = vec![
+                ("You".into(), "Why does that follow?".into()),
+                ("Tutor".into(), "Because **each step** keeps $x$ the same.".into()),
+            ];
+        }
         if want == "exercise" {
             let last = self.playing.as_ref().map_or(0, |p| p.session.exercises.len().saturating_sub(1));
             self.prepare_exercise(step.min(last), cx);
@@ -839,7 +861,8 @@ impl CampApp {
                     }
                 }
             }
-            Action::Chat => self.chat(cx)?,
+            Action::Chat => self.chat(None, cx)?,
+            Action::Ask(text) => self.chat(Some(text), cx)?,
             Action::Voice => {
                 self.ensure_voice()?;
                 if self.listening {
@@ -885,7 +908,8 @@ impl CampApp {
         Ok(())
     }
     fn accept_reply(&mut self, text: String, _cx: &mut Context<Self>) {
-        self.messages.push(("Tutor".into(), text));
+        let thread = if self.reply_to_lesson { &mut self.lesson_messages } else { &mut self.messages };
+        thread.push(("Tutor".into(), text));
     }
     fn ensure_voice(&mut self) -> Result<()> {
         if self.voice.is_some() {
@@ -911,18 +935,25 @@ impl CampApp {
         self.voice = Some(session);
         Ok(())
     }
-    fn chat(&mut self, cx: &mut Context<Self>) -> Result<()> {
+    /// Ask the tutor. In a lesson this is the lesson tutor with its own
+    /// thread; elsewhere it is the home tutor. `text` overrides the input.
+    pub fn chat(&mut self, text: Option<String>, cx: &mut Context<Self>) -> Result<()> {
         if self.busy {
             return Ok(());
         }
-        let text = self.field("chat", cx);
+        let lesson = self.page == Page::Player
+            && self.playing.as_ref().is_some_and(|p| p.session.lesson_id.is_some());
+        let key = if lesson { "lesson-chat" } else { "chat" };
+        let text = text.unwrap_or_else(|| self.field(key, cx));
         if text.trim().is_empty() {
             return Ok(());
         }
-        self.fields["chat"].update(cx, |f, cx| f.set_text("", cx));
-        self.messages.push(("You".into(), text));
-        let turns: Vec<_> = self
-            .messages
+        self.fields[key].update(cx, |f, cx| f.set_text("", cx));
+        self.reply_to_lesson = lesson;
+        let thread = if lesson { &mut self.lesson_messages } else { &mut self.messages };
+        thread.push(("You".into(), text.trim().to_owned()));
+        let history = thread.clone();
+        let turns: Vec<_> = history
             .iter()
             .map(|(role, text)| ChatTurn {
                 role: if role == "You" {
@@ -934,7 +965,8 @@ impl CampApp {
             })
             .collect();
         let engine = self.engine()?;
-        let (prompt, system) = if let Some(p) = &self.playing {
+        let playing = self.playing.as_ref().filter(|_| lesson);
+        let (prompt, system) = if let Some(p) = playing {
             if let Some(lesson_id) = &p.session.lesson_id {
                 let course = engine.course(&p.session.course_id)?;
                 let (_, lesson) = course.find_lesson(lesson_id).unwrap();
@@ -963,7 +995,7 @@ impl CampApp {
                 (
                     format!(
                         "You are a learning tutor. Answer accurately and distinguish uncertainty.\n{}",
-                        self.messages
+                        history
                             .iter()
                             .map(|(r, t)| format!("{r}: {t}"))
                             .collect::<Vec<_>>()
@@ -976,7 +1008,7 @@ impl CampApp {
             (
                 format!(
                     "You are Summer Camp's learning tutor. Help the learner understand and practise. Never claim you changed their courses.\n{}",
-                    self.messages
+                    history
                         .iter()
                         .map(|(r, t)| format!("{r}: {t}"))
                         .collect::<Vec<_>>()

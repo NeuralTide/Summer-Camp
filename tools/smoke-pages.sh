@@ -35,4 +35,6 @@ for n in 0 1 2 3 4 5 6 7 8 9; do run "$work/fixture" "exercise:$n"; done
 run "$work/fixture" "course:course-review"
 run "$work/fixture" "sources:course-smoke"
 run "$work/fixture" provenance
+run "$work/fixture" docks
+run "$work/fixture" tutor
 exit $status
