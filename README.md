@@ -38,8 +38,9 @@ The web app below is the current release. A native desktop app (Rust/GPUI,
 see [docs/rust-rewrite.md](docs/rust-rewrite.md)) is being built alongside it
 and ships as installers on the
 [Releases page](https://github.com/NeuralTide/Summer-Camp/releases). It is an
-early preview: it reads the same `~/.metaharness` courses but does not yet
-generate them.
+early preview: it reads the same `~/.metaharness` courses and supports native
+course generation, lessons, quizzes, and progress. Cross-platform installer and
+real-device voice verification are still pending.
 
 | Platform | Download | Notes |
 | --- | --- | --- |

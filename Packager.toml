@@ -50,13 +50,14 @@ icons = [
 [deb]
 desktop-template = "packaging/linux/summer-camp.desktop.hbs"
 section = "education"
-# The binary links libxcb, libxkbcommon and libxkbcommon-x11 (readelf -d) and
+# The binary links ALSA, libxcb, libxkbcommon and libxkbcommon-x11 and
 # dlopens libwayland-client and libvulkan at runtime; freetype is built in.
 # libvulkan1 is the loader only: the GPU driver (mesa-vulkan-drivers or the
 # vendor's) is already present on any desktop that renders with Vulkan.
 depends = [
   "libc6 (>= 2.35)",
   "libgcc-s1",
+  "libasound2",
   "libxcb1",
   "libxkbcommon0",
   "libxkbcommon-x11-0",

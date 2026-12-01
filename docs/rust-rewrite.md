@@ -147,7 +147,7 @@ publish it by hand.
   libfreetype-dev libasound2-dev libssl-dev libzstd-dev clang cmake pkg-config`
   (the GPUI subset of Zed's `script/linux`, plus ALSA for audio). Arch:
   `libxkbcommon-x11 wayland vulkan-icd-loader fontconfig alsa-lib`. At
-  runtime the binary links only libxcb, libxkbcommon and libxkbcommon-x11, and
+  runtime the binary links ALSA (libasound), libxcb, libxkbcommon and libxkbcommon-x11, and
   dlopens libwayland-client and libvulkan; the user needs a working Vulkan
   driver (Mesa or the vendor's).
 - **macOS.** Full Xcode, not just the Command Line Tools: GPUI's build script
