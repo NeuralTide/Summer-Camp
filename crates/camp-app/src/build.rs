@@ -24,7 +24,7 @@ use camp_ui::{
     shell::page,
     text::{Tracked, eyebrow},
 };
-use gpui::{Context, Div, SharedString, Timer, div, prelude::*};
+use gpui::{AnimationExt, Context, Div, SharedString, Timer, div, prelude::*};
 use std::time::Duration;
 
 const SUGGESTIONS: [(&str, &str, u32); 6] = [
@@ -867,7 +867,16 @@ impl CampApp {
             create = create.child(replies);
         }
 
-        create = create.child(self.composer(started, cx));
+        create = if started {
+            // `composer-dock`: drops the last 30px into its place at the foot.
+            create.child(self.composer(started, cx).relative().with_animation(
+                "composer-dock",
+                gpui::Animation::new(Duration::from_millis(340)).with_easing(|t| camp_ui::motion::Curve::App.at(t)),
+                |el, t| el.top(css(-30.0 * (1.0 - t))),
+            ))
+        } else {
+            create.child(self.composer(started, cx))
+        };
 
         if self.none_available() {
             create = create.child(

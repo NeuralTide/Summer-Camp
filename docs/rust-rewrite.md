@@ -305,8 +305,10 @@ All optional; each platform ships unsigned when its secrets are absent.
   Mono.
 - Animations: the suggestion row drifts, the tray slides, buttons sink on
   hover, and the course page's head fades, its rail sticks and its unit signs
-  stick and fade, all tied to the scroll through `camp_ui::scroll`. Not yet:
-  the composer docking into the chat, the dock slide-ins, the verdict rising.
+  stick and fade, all tied to the scroll through `camp_ui::scroll`. The docks
+  slide in, the verdict rises and the composer drops into the chat. Not yet:
+  the player's own padding easing as a dock opens, and the docks' exit (the
+  web has none either; it unmounts them).
 - The source viewer shows the archive's text with the quote marked, not
   the archived page itself (the web app's iframe).
 

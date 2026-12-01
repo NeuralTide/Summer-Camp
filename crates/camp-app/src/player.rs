@@ -212,7 +212,7 @@ use camp_ui::{
     pill::{Step, progress_pills},
     text::{Tracked, eyebrow},
 };
-use gpui::{Div, div, prelude::*};
+use gpui::{AnimationExt, Div, div, prelude::*};
 
 impl CampApp {
     /// What the player's primary button does now, if it is enabled.
@@ -668,7 +668,15 @@ impl CampApp {
             .bg(style::color(color::PAPER))
             .child(top)
             .child(body)
-            .children(verdict)
+            // `verdict-in`: up 6px out of transparent over 0.2s, per check.
+            .children(verdict.map(|v| {
+                v.with_animation(
+                    ("verdict-in", p.index.unwrap_or(0)),
+                    gpui::Animation::new(std::time::Duration::from_millis(200))
+                        .with_easing(|t| camp_ui::motion::Curve::App.at(t)),
+                    |el, t| el.opacity(t).bottom(css(84.0 - 6.0 * (1.0 - t))),
+                )
+            }))
             .child(nav);
         let tutor = !quiz && s.lesson_id.is_some();
         if self.reporting
@@ -679,19 +687,41 @@ impl CampApp {
         // An open source docks on the left and the tutor on the right: half
         // the window each alone, a third each together, as in the web app.
         let docks = self.viewer.is_some() as u8 + (tutor && self.chat_open) as u8;
-        let width = gpui::relative(if docks == 2 { 1.0 / 3.0 } else { 0.5 });
+        let fraction = if docks == 2 { 1.0 / 3.0 } else { 0.5 };
+        let width = gpui::relative(fraction);
+        // `viewer-in` / `chat-dock-in`: each dock slides in from its own edge
+        // by its own width when it opens.
+        let travel = f32::from(self.viewport.width) * fraction;
+        let slide = || {
+            gpui::Animation::new(std::time::Duration::from_millis(280))
+                .with_easing(|t| camp_ui::motion::Curve::App.at(t))
+        };
         let mut row = div().relative().flex().size_full().bg(style::color(color::PAPER));
         if let Some(viewer) = self.source_viewer(width, cx) {
-            row = row.child(viewer);
+            row = row.child(viewer.relative().with_animation("viewer-in", slide(), move |el, t| {
+                el.left(gpui::px(-travel * (1.0 - t)))
+            }));
         }
         row = row.child(div().flex_1().min_w_0().h_full().child(screen));
         if tutor && self.chat_open {
-            row = row.child(self.lesson_chat_dock(&s.lesson_title, width, cx));
+            row = row.child(
+                self.lesson_chat_dock(&s.lesson_title, width, cx)
+                    .relative()
+                    .with_animation("chat-dock-in", slide(), move |el, t| el.left(gpui::px(travel * (1.0 - t)))),
+            );
         }
         if tutor {
-            // The handle rides the dock's edge, above its shadow, open or not.
-            let right = if self.chat_open { width } else { gpui::relative(0.0) };
-            row = row.child(self.lesson_chat_tab(right, cx));
+            // The handle rides the dock's edge, above its shadow, open or not,
+            // and travels with it as it opens.
+            if self.chat_open {
+                row = row.child(self.lesson_chat_tab(width, cx).with_animation(
+                    "chat-tab-in",
+                    slide(),
+                    move |el, t| el.right(gpui::px(travel * t)),
+                ));
+            } else {
+                row = row.child(self.lesson_chat_tab(gpui::relative(0.0), cx));
+            }
         }
         row
     }
