@@ -215,6 +215,28 @@
      ],
      "citations": [],
      "authored": true
+    },
+    {
+     "id": "lesson-check",
+     "title": "Checkpoint",
+     "objective": "Show what you know",
+     "kind": "checkpoint",
+     "notes": "",
+     "citations": [],
+     "authored": true,
+     "exercises": [
+      {
+       "id": "ex-c0",
+       "type": "true_false",
+       "prompt": "Checkpoints are diamonds.",
+       "answer": true,
+       "explanation": "They are.",
+       "difficulty": 1,
+       "tags": [
+        "smoke"
+       ]
+      }
+     ]
     }
    ]
   }

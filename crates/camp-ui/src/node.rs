@@ -2,9 +2,9 @@
 //! a zigzagging column of lesson nodes per unit, a dotted trail through them,
 //! scenery tucked into the wave's peaks, and a panel under a tapped node.
 //!
-//! Known differences from the web version: checkpoint nodes are rounded
-//! squares rather than 45°-turned diamonds (GPUI cannot rotate a box), unit
-//! signs do not stick to the top while scrolling, and the callout has no tail.
+//! GPUI cannot rotate a box, so the checkpoint diamond, its ring and the
+//! callout's pointer are painted as paths. Known difference from the web
+//! version: unit signs do not stick to the top while scrolling.
 
 use crate::{
     button::{Button, Size},
@@ -204,6 +204,89 @@ fn trail_dots(points: &[(f32, f32)], step: f32) -> Vec<(f32, f32)> {
     dots
 }
 
+
+/// A square of `side` with corner `radius`, turned 45° about `center`, as a
+/// fillable path: how `.node[data-kind="checkpoint"]` and its ring look.
+fn diamond_path(center: gpui::Point<Pixels>, side: f32, radius: f32) -> Option<gpui::Path<Pixels>> {
+    let half_diag = side * std::f32::consts::SQRT_2 / 2.0;
+    // Unit vectors to the four tips: up, right, down, left.
+    let tips = [(0.0, -1.0), (1.0, 0.0), (0.0, 1.0), (-1.0, 0.0)];
+    let at = |(dx, dy): (f32, f32), r: f32| point(center.x + px(dx * r), center.y + px(dy * r));
+    let tip = |i: usize| tips[i % 4];
+    // A point `d` along the edge from tip i toward tip j.
+    let along = |i: usize, j: usize, d: f32| {
+        let (a, b) = (tip(i), tip(j));
+        let len = side;
+        let t = d / len;
+        let ax = a.0 * half_diag;
+        let ay = a.1 * half_diag;
+        let bx = b.0 * half_diag;
+        let by = b.1 * half_diag;
+        point(center.x + px(ax + (bx - ax) * t), center.y + px(ay + (by - ay) * t))
+    };
+    let mut b = gpui::PathBuilder::fill();
+    b.move_to(along(0, 1, radius));
+    for i in 0..4 {
+        let next = (i + 1) % 4;
+        b.line_to(along(next, i, radius));
+        b.curve_to(along(next, (next + 1) % 4, radius), at(tip(next), half_diag));
+    }
+    b.close();
+    b.build().ok()
+}
+
+/// Paint a diamond face with its ledge `ledge_h` below it.
+fn diamond(side: f32, radius: f32, fill: Rgba, ledge: Option<(Rgba, f32)>) -> impl IntoElement {
+    canvas(
+        |_, _, _| {},
+        move |bounds: Bounds<Pixels>, _, window, _| {
+            let unit = len(Len(1.0)).to_f64() as f32;
+            let c = bounds.center();
+            if let Some((color, h)) = ledge
+                && let Some(p) = diamond_path(point(c.x, c.y + px(h * unit)), side * unit, radius * unit)
+            {
+                window.paint_path(p, style::color(color));
+            }
+            if let Some(p) = diamond_path(c, side * unit, radius * unit) {
+                window.paint_path(p, style::color(fill));
+            }
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
+}
+
+/// `.node-row__callout::after`: a 10px square turned 45° under the callout,
+/// its two lower edges bordered, so it reads as a pointer.
+fn callout_tail() -> impl IntoElement {
+    canvas(
+        |_, _, _| {},
+        |bounds: Bounds<Pixels>, _, window, _| {
+            let unit = len(Len(1.0)).to_f64() as f32;
+            let c = point(bounds.center().x, bounds.bottom() + px(0.0));
+            let tri = |half: f32, drop: f32, color: Rgba, window: &mut Window| {
+                let mut b = gpui::PathBuilder::fill();
+                b.move_to(point(c.x - px(half * unit), c.y - px(2.0 * unit)));
+                b.line_to(point(c.x + px(half * unit), c.y - px(2.0 * unit)));
+                b.line_to(point(c.x, c.y + px(drop * unit)));
+                b.close();
+                if let Ok(p) = b.build() {
+                    window.paint_path(p, style::color(color));
+                }
+            };
+            // Border, then face, 2px inside it.
+            tri(7.6, 5.6, color::BORDER, window);
+            tri(4.8, 2.8, color::PAPER_RAISED, window);
+        },
+    )
+    .absolute()
+    .left_0()
+    .bottom_0()
+    .size_full()
+}
+
 impl FieldPath {
     fn trail(count: usize, wobble_max: f32) -> impl IntoElement {
         canvas(
@@ -287,6 +370,13 @@ impl FieldPath {
             _ => (Icon::Book, 20.0),
         };
         let id = node.lesson_id.clone();
+        let ledge_color = |state: NodeState| match state {
+            _ if current && !locked => (style::ledge_of(accent, 0.7), 5.0),
+            NodeState::Locked | NodeState::InProgress => (color::BORDER_SOFT, 4.0),
+            NodeState::Available => (style::ledge_of(accent, 0.6), 4.0),
+            NodeState::Complete => (style::ledge_of(accent, 0.7), 4.0),
+            NodeState::Mastered => (style::ledge_of(color::GOLD, 0.65), 4.0),
+        };
         let mut button = div()
             .id(ElementId::Name(format!("node-{}", node.lesson_id).into()))
             .relative()
@@ -295,15 +385,23 @@ impl FieldPath {
             .flex()
             .items_center()
             .justify_center()
-            .bg(style::color(fill))
             .text_color(style::color(fg))
-            .shadow(shadows)
-            .cursor_pointer()
-            .child(icon(glyph_icon.0, glyph_icon.1));
+            .cursor_pointer();
         button = if checkpoint {
-            button.size(css(68.0)).rounded(css(18.0))
+            // Turned 45°: the ledge falls straight down, as the web node's
+            // diagonal shadow does once rotated.
+            button
+                .size(css(68.0))
+                .child(diamond(68.0, 18.0, fill, Some(ledge_color(node.state))))
+                .child(div().relative().child(icon(glyph_icon.0, glyph_icon.1)))
         } else {
-            button.w(css(72.0)).h(css(62.0)).rounded_full()
+            button
+                .w(css(72.0))
+                .h(css(62.0))
+                .rounded_full()
+                .bg(style::color(fill))
+                .shadow(shadows)
+                .child(icon(glyph_icon.0, glyph_icon.1))
         };
         if let Some(f) = on_toggle {
             button = button.on_click(move |_, w, cx| f(&id, w, cx));
@@ -339,16 +437,24 @@ impl FieldPath {
                 .right_0()
                 .top(css(2.5))
                 .bottom(css(-2.5))
-                .child(
+                .child(if checkpoint {
+                    div()
+                        .relative()
+                        .left(shift)
+                        .size(css(92.0))
+                        .child(diamond(92.0, 30.0, color::BORDER_SOFT, None))
+                        .child(diamond(78.0, 23.0, color::PAPER, None))
+                } else {
                     div()
                         .relative()
                         .left(shift)
                         .border(css(7.0))
                         .border_color(style::color(color::BORDER_SOFT))
                         .bg(style::color(color::PAPER))
-                        .when(checkpoint, |r| r.size(css(92.0)).rounded(css(30.0)))
-                        .when(!checkpoint, |r| r.w(css(96.0)).h(css(91.0)).rounded_full()),
-                );
+                        .w(css(96.0))
+                        .h(css(91.0))
+                        .rounded_full()
+                });
             rail = rail.child(ring);
         }
         rail = rail.child(button);
@@ -378,7 +484,8 @@ impl FieldPath {
                             .text_color(style::color(accent.mix(color::INK, 0.4)))
                             .shadow(style::shadows(&camp_theme::shadow::STICKER_SM))
                             .whitespace_nowrap()
-                            .child(Tracked::upper(if node.crowns > 0 { "Practice" } else { "Start" }, 0.06)),
+                            .child(Tracked::upper(if node.crowns > 0 { "Practice" } else { "Start" }, 0.06))
+                            .child(callout_tail()),
                     ),
             );
         }
@@ -552,6 +659,13 @@ mod tests {
         assert_eq!(scenery_for(2, 0).unwrap().0, "scenery/pine.svg");
         assert_eq!(scenery_for(5, 0).unwrap().0, "scenery/campfire.svg");
         assert_eq!(scenery_for(2, 1).unwrap().0, "scenery/boulder.svg");
+    }
+
+    #[test]
+    fn diamonds_build() {
+        let c = point(px(50.0), px(50.0));
+        assert!(diamond_path(c, 68.0, 18.0).is_some());
+        assert!(diamond_path(c, 92.0, 30.0).is_some());
     }
 
     #[test]
