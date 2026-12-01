@@ -499,7 +499,15 @@ impl CampApp {
     }
 
     fn bubble(&self, turn: &ChatTurn) -> Div {
-        let agent = turn.role == ChatRole::Assistant;
+        chat_bubble(turn.role == ChatRole::Assistant, &turn.text)
+    }
+}
+
+/// `.chat__bubble`: the agent's markdown on a plank, the learner's plain
+/// text on ink. Shared by the interview and the home tutor.
+pub fn chat_bubble(agent: bool, text: &str) -> Div {
+    {
+        let turn_text = text.to_owned();
         let body = if agent {
             Plank::default()
                 .depth(camp_ui::card::Depth::Sm)
@@ -507,7 +515,7 @@ impl CampApp {
                 .max_w(relative_pct(0.86))
                 .py(css(11.0))
                 .px(css(15.0))
-                .child(markdown_compact(&turn.text))
+                .child(markdown_compact(&turn_text))
         } else {
             div()
                 .max_w(relative_pct(0.86))
@@ -518,7 +526,7 @@ impl CampApp {
                 .text_color(style::color(color::PAPER))
                 .text_size(css(14.5))
                 .line_height(gpui::relative(1.55))
-                .child(turn.text.clone())
+                .child(turn_text)
         };
         div()
             .flex()
@@ -526,7 +534,9 @@ impl CampApp {
             .when(!agent, |r| r.justify_end())
             .child(body)
     }
+}
 
+impl CampApp {
     fn setup(&self, ready: &Ready, cx: &Context<Self>) -> Div {
         let bc = &ready.build_config;
         let mut facts = vec![

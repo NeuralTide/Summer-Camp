@@ -5,6 +5,7 @@ mod build;
 mod course;
 mod exercise;
 mod exercises;
+mod home;
 mod interactive;
 mod lecture;
 mod library;

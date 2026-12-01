@@ -40,6 +40,7 @@ impl CampApp {
             Page::Nav(Route::Transfer) => return self.transfer(cx).into_any_element(),
             Page::Nav(Route::Build) => return self.build_screen(cx).into_any_element(),
             Page::Course(id) => return self.course_screen(id, cx).into_any_element(),
+            Page::Nav(Route::Home) => return self.home(cx).into_any_element(),
             _ => {}
         }
         camp_ui::shell::page(Some(900.0), false)
@@ -48,7 +49,7 @@ impl CampApp {
     }
     fn legacy_screen(&self, cx: &Context<Self>) -> AnyElement {
         match &self.page{
-            Page::Nav(Route::Home)=>self.home(cx).into_any_element(),
+            Page::Nav(Route::Home)=>unreachable!("handled in screen()"),
             Page::Nav(Route::Library)=>unreachable!("handled in screen()"),
             Page::Nav(Route::Build)=>unreachable!("handled in screen()"),
             Page::Nav(Route::Transfer)=>unreachable!("handled in screen()"),
@@ -64,75 +65,6 @@ impl CampApp {
             Page::Widget=>{let mut page=stack().child(title("Interactive lesson")).child(self.button("reset-widget","Reset",Action::ResetWidget,cx));if let Some(widget)=&self.widget{page=page.child(widget.clone());}page.into_any_element()},
             Page::SourceClaim(id,claim)=>self.source_claim(id,claim,cx).into_any_element(),
         }
-    }
-    fn home(&self, cx: &Context<Self>) -> Div {
-        let mut page = stack()
-            .child(title("Welcome back"))
-            .child(
-                row()
-                    .child(
-                        card()
-                            .child(title(format!("{} XP", self.progress.xp)))
-                            .child(paragraph("Earned through practice")),
-                    )
-                    .child(
-                        card()
-                            .child(title(format!(
-                                "{} day streak",
-                                self.progress.streak.current
-                            )))
-                            .child(paragraph(format!(
-                                "Best: {} days",
-                                self.progress.streak.longest
-                            ))),
-                    )
-                    .child(
-                        card()
-                            .child(title(format!("{} hearts", self.progress.hearts)))
-                            .child(paragraph("Regenerate as you take a break")),
-                    ),
-            )
-            .child(self.button(
-                "new-course",
-                "Learn something new",
-                Action::Nav(Route::Build),
-                cx,
-            ));
-        for course in self.courses.iter().take(3) {
-            page = page.child(self.course_tile(course, cx));
-        }
-        page.child(self.button(
-            "open-widget",
-            "Open interactive widget",
-            Action::OpenWidget,
-            cx,
-        ))
-        .child(self.chat_panel(cx))
-    }
-    fn course_tile(&self, c: &camp_core::store::CourseSummary, cx: &Context<Self>) -> Div {
-        card()
-            .child(title(c.title.clone()))
-            .child(paragraph(c.description.clone()))
-            .child(paragraph(format!(
-                "{} of {} lessons written · {:?}",
-                c.authored_count, c.lesson_count, c.status
-            )))
-            .child(
-                row()
-                    .mt(css(12.0))
-                    .child(self.button(
-                        format!("open-{}", c.id),
-                        "Open course",
-                        Action::Open(c.id.clone()),
-                        cx,
-                    ))
-                    .child(self.button(
-                        format!("export-{}", c.id),
-                        "Export",
-                        Action::Export(c.id.clone()),
-                        cx,
-                    )),
-            )
     }
     pub fn chat_panel(&self, cx: &Context<Self>) -> Div {
         let mut panel = card().child(title("Tutor"));

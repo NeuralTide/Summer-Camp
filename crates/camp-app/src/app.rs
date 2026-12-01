@@ -220,7 +220,7 @@ impl CampApp {
         for (key, placeholder, area, value) in [
             ("topic", "I want to learn about…", true, String::new()),
             ("build-model", "Or type another", false, config.model.clone()),
-            ("chat", "Ask your tutor…", true, String::new()),
+            ("chat", "Ask me anything…", true, String::new()),
             ("model", "Default", false, config.model.clone()),
             (
                 "probe",
@@ -268,7 +268,7 @@ impl CampApp {
                         .placeholder(placeholder)
                         .chrome(if area { Chrome::Area } else { Chrome::Field })
                         // The interview composer sends on Enter, Shift-Enter breaks.
-                        .submit_on_enter(key == "topic")
+                        .submit_on_enter(key == "topic" || key == "chat")
                         .with_text(value)
                 }),
             );
@@ -289,6 +289,15 @@ impl CampApp {
             if matches!(event, camp_ui::input::InputEvent::Submit) {
                 let text = input.read(cx).text().to_owned();
                 this.interview_send(text, cx);
+            }
+        })
+        .detach();
+        cx.subscribe(&fields["chat"], |this: &mut Self, _, event, cx| {
+            if matches!(event, camp_ui::input::InputEvent::Submit) {
+                if let Err(e) = this.chat(cx) {
+                    this.error = Some(e.to_string());
+                }
+                cx.notify();
             }
         })
         .detach();
