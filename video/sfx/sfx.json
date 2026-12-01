@@ -1,0 +1,57 @@
+{
+ "click": {
+  "take": "click2-2",
+  "seconds": 0.125,
+  "hit": 0.008
+ },
+ "key-a": {
+  "take": "key-3",
+  "seconds": 0.153,
+  "hit": 0.016
+ },
+ "key-b": {
+  "take": "key-4",
+  "seconds": 0.171,
+  "hit": 0.02
+ },
+ "whoosh": {
+  "take": "whoosh-3",
+  "seconds": 1.025,
+  "hit": 0.237
+ },
+ "launch": {
+  "take": "launch-2",
+  "seconds": 0.92,
+  "hit": 0.055
+ },
+ "send": {
+  "take": "send-3",
+  "seconds": 0.255,
+  "hit": 0.014
+ },
+ "correct": {
+  "take": "correct-3",
+  "seconds": 0.899,
+  "hit": 0.049
+ },
+ "wrong": {
+  "take": "wrong-3",
+  "seconds": 0.423,
+  "hit": 0.008
+ },
+ "success": {
+  "take": "success-2",
+  "seconds": 1.205,
+  "hit": 0.211
+ },
+ "confetti": {
+  "take": "confetti-3",
+  "seconds": 1.785,
+  "hit": 0.039
+ },
+ "sting": {
+  "take": "sting-4",
+  "seconds": 1.88,
+  "hit": 0.104
+ }
+}

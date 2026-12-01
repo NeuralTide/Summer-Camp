@@ -1,0 +1,275 @@
+{
+  "id": "crs_tnc173hn",
+  "slug": "color-theory-2",
+  "title": "Color Theory: Colors That Work Together",
+  "topic": "Color theory",
+  "description": "Learn to read the 12-hue colour wheel and the three properties of any colour, then use them to pick palettes that look deliberate rather than accidental. For complete beginners who want to choose colours for a design, room, or painting with confidence.",
+  "level": "beginner",
+  "status": "ready",
+  "curation": "auto",
+  "buildConfig": {
+    "maxUnits": 2,
+    "maxLessonsPerUnit": 3,
+    "maxSources": 0,
+    "maxExercisesPerLesson": 3,
+    "skipResearch": true
+  },
+  "color": "#ff9d4d",
+  "units": [
+    {
+      "id": "unt_184vbn",
+      "title": "Reading the colour wheel",
+      "description": "L1 (multiple-choice exercises only): 12-hue RYB wheel; primaries R/Y/B; secondaries orange, green, violet between their parents; tertiaries named primary-first; warm vs cool, relative. Distractor: green as primary (RGB). L2: hue, value, saturation; tint=+white, shade=+black, tone=+grey; pink is a tint of red; monochromatic palette; similar-value hues blur, check in greyscale. L3 checkpoint: review only.",
+      "lessons": [
+        {
+          "id": "lsn_y4wbc5",
+          "title": "Where every colour sits on the wheel",
+          "objective": "Identify primary, secondary, tertiary, warm and cool hues on the 12-hue colour wheel using multiple-choice practice.",
+          "kind": "concept",
+          "blueprint": {
+            "summary": "Identify primary, secondary, tertiary, warm and cool hues on the 12-hue colour wheel using multiple-choice practice.",
+            "keyPoints": [
+              "Identify primary, secondary, tertiary, warm and cool hues on the 12-hue colour wheel using multiple-choice practice."
+            ],
+            "prerequisites": []
+          },
+          "notes": "The painter's colour wheel is a clock with 12 hues. Every hue sits between the two colours you would mix to make it, so the wheel is really a map of mixing.\n\n## Three generations of hue\n\n- **Primaries (3):** red, yellow, blue. You can't mix them from other paints; they sit at 12, 4 and 8 o'clock.\n- **Secondaries (3):** mix two primaries. Orange = red + yellow, green = yellow + blue, violet = blue + red. Each sits halfway between its parents.\n- **Tertiaries (6):** mix a primary with the secondary next to it. They are named primary first: red-orange, yellow-orange, yellow-green, blue-green, blue-violet, red-violet.\n\nSo $3 + 3 + 6 = 12$ hues. Going round the wheel: red, red-orange, orange, yellow-orange, yellow, yellow-green, green, blue-green, blue, blue-violet, violet, red-violet.\n\n**Watch out:** screens mix *light*, and their primaries are red, green and blue (RGB). That is a different system. On this painter's wheel, green is a secondary.\n\n## Warm and cool\n\nSplit the wheel in half. Reds, oranges and yellows are **warm**: they feel energetic and seem to come towards you. Greens, blues and violets are **cool**: calm, and they seem to recede.\n\nTemperature is relative. Red-violet and red-orange are both reddish, but red-violet leans towards blue, so it is the cooler of the two.",
+          "exercises": [
+            {
+              "id": "exr_hhujuxxb",
+              "prompt": "On the 12-hue painter's wheel, which of these is a primary colour?",
+              "explanation": "The painter's primaries are red, yellow and blue. Green is a primary only for screens (RGB light); on this wheel it is a secondary, mixed from yellow and blue. Orange is a secondary and blue-violet a tertiary.",
+              "difficulty": 1,
+              "tags": [
+                "primary-secondary-tertiary"
+              ],
+              "type": "multiple_choice",
+              "choices": [
+                "Blue",
+                "Green",
+                "Orange",
+                "Blue-violet"
+              ],
+              "answer": "Blue"
+            },
+            {
+              "id": "exr_ofg55vhb",
+              "prompt": "Yellow-green is a tertiary hue. Which two colours mix to make it?",
+              "explanation": "A tertiary is a primary mixed with the secondary beside it, and its name lists both, primary first: yellow (primary) + green (secondary). Yellow + blue makes plain green, a secondary. Green + blue gives blue-green. Yellow and violet sit opposite each other, so they are not neighbours at all.",
+              "difficulty": 2,
+              "tags": [
+                "primary-secondary-tertiary",
+                "mixing"
+              ],
+              "type": "multiple_choice",
+              "choices": [
+                "Yellow and green",
+                "Yellow and blue",
+                "Green and blue",
+                "Yellow and violet"
+              ],
+              "answer": "Yellow and green"
+            },
+            {
+              "id": "exr_wxejf9yh",
+              "prompt": "You're painting a cosy reading nook and want the warmest of these reddish hues. Which do you choose?",
+              "explanation": "Temperature is relative. Red-orange leans towards orange and yellow, the warm side of the wheel. Red-violet is still reddish, but it leans towards blue, so it is cooler. Violet and blue-violet sit fully on the cool side.",
+              "difficulty": 3,
+              "tags": [
+                "warm-cool"
+              ],
+              "type": "multiple_choice",
+              "choices": [
+                "Red-orange",
+                "Red-violet",
+                "Blue-violet",
+                "Violet"
+              ],
+              "answer": "Red-orange"
+            }
+          ],
+          "citations": [],
+          "authored": true
+        },
+        {
+          "id": "lsn_2k39rr",
+          "title": "Why pink is still red: hue, value and saturation",
+          "objective": "Describe any colour by its hue, value and saturation, and build a monochromatic palette from tints, shades and tones.",
+          "kind": "concept",
+          "blueprint": {
+            "summary": "Describe any colour by its hue, value and saturation, and build a monochromatic palette from tints, shades and tones.",
+            "keyPoints": [
+              "Describe any colour by its hue, value and saturation, and build a monochromatic palette from tints, shades and tones."
+            ],
+            "prerequisites": []
+          },
+          "notes": "Pink looks like its own colour, but it isn't a new spot on the wheel. Pink is red with white added. It sits in the same place on the wheel as red. It is just lighter.\n\n## Three dials for any colour\n\n- **Hue** is the colour family: red, blue, yellow-green, and so on. It tells you *where* the colour sits on the 12-hue wheel.\n- **Value** is how light or dark the colour is.\n- **Saturation** (also called chroma) is how intense the colour is compared with grey.\n\n## Tints, shades and tones\n\nYou can turn the value and saturation dials without touching the hue:\n- **Tint** = hue + white. The colour gets lighter (red → pink).\n- **Shade** = hue + black. The colour gets darker (red → maroon).\n- **Tone** = hue + grey. The colour gets duller and less saturated (red → dusty rose).\n\nA **monochromatic palette** uses one hue and varies it with tints, shades and tones. For example, navy (a shade of blue), sky blue (a tint) and slate (a tone) are all still blue.\n\nOne warning: two *different* hues with similar value can be hard to tell apart. To test your colours, view the design in greyscale. If two colours turn into the same grey, they have too little value contrast.",
+          "exercises": [
+            {
+              "id": "exr_ccyk6u06",
+              "prompt": "Pink and red are different hues.",
+              "explanation": "Pink is a tint of red: red with white added. Adding white changes the value (it gets lighter) but leaves the hue alone, so pink stays in red's place on the wheel.",
+              "difficulty": 1,
+              "tags": [
+                "hue",
+                "tint"
+              ],
+              "type": "true_false",
+              "answer": false
+            },
+            {
+              "id": "exr_vs4083fe",
+              "prompt": "Sort each mix by what it makes.",
+              "explanation": "Look at what was added, not at how the result looks. White lightens it, which makes a tint. Black darkens it, which makes a shade. Grey dulls it, which makes a tone and lowers saturation. Sage and dusty rose can look light, but grey went in, so they are tones.",
+              "difficulty": 2,
+              "tags": [
+                "tint-shade-tone",
+                "saturation"
+              ],
+              "type": "categorize",
+              "categories": [
+                "Tint",
+                "Shade",
+                "Tone"
+              ],
+              "items": [
+                {
+                  "text": "Red + white → pink",
+                  "category": "Tint"
+                },
+                {
+                  "text": "Yellow + white → pale lemon",
+                  "category": "Tint"
+                },
+                {
+                  "text": "Blue + black → navy",
+                  "category": "Shade"
+                },
+                {
+                  "text": "Red + black → maroon",
+                  "category": "Shade"
+                },
+                {
+                  "text": "Green + grey → sage",
+                  "category": "Tone"
+                },
+                {
+                  "text": "Red + grey → dusty rose",
+                  "category": "Tone"
+                }
+              ]
+            },
+            {
+              "id": "exr_p7njdgl0",
+              "prompt": "Which of these is a monochromatic palette?",
+              "explanation": "All three are blue: navy is a shade, sky blue is a tint and slate is a tone. Teal and violet are neighbouring hues, not blue, so that palette uses more than one hue. Pink and red share a hue, but red-orange is a different spot on the wheel. Black, white and grey have no hue at all, so there is no single hue being varied.",
+              "difficulty": 3,
+              "tags": [
+                "monochromatic",
+                "hue"
+              ],
+              "type": "multiple_choice",
+              "choices": [
+                "Navy, sky blue, slate",
+                "Navy, teal, violet",
+                "Pink, red, red-orange",
+                "Black, white, grey"
+              ],
+              "answer": "Navy, sky blue, slate"
+            }
+          ],
+          "citations": [],
+          "authored": true
+        },
+        {
+          "id": "lsn_g3p5g4",
+          "title": "Checkpoint: read any colour",
+          "objective": "Demonstrate that you can place a colour on the wheel and describe its value and saturation without help.",
+          "kind": "checkpoint",
+          "blueprint": {
+            "summary": "Demonstrate that you can place a colour on the wheel and describe its value and saturation without help.",
+            "keyPoints": [
+              "Demonstrate that you can place a colour on the wheel and describe its value and saturation without help."
+            ],
+            "prerequisites": []
+          },
+          "notes": "",
+          "exercises": [],
+          "citations": [],
+          "authored": false
+        }
+      ]
+    },
+    {
+      "id": "unt_w0sjcn",
+      "title": "Choosing colours that work together",
+      "description": "L1: analogous = 2-4 neighbours, calm, low contrast; complementary = opposite, 6 steps apart (red-green, blue-orange, yellow-violet), vibrate at full saturation; tame by dominance, desaturating, value; 60-30-10 guideline; avoid red-green carrying meaning. L2: triadic = every 4 steps; split-complementary = base + complement's two neighbours (blue + yellow-orange + red-orange); not any three colours form a triad. L3 checkpoint: name partners for a base hue, fix a clashing palette.",
+      "lessons": [
+        {
+          "id": "lsn_t1f7ub",
+          "title": "Neighbours and opposites: when colours calm or clash",
+          "objective": "Choose analogous and complementary pairings for a base hue and balance them with the 60-30-10 guideline.",
+          "kind": "concept",
+          "blueprint": {
+            "summary": "Choose analogous and complementary pairings for a base hue and balance them with the 60-30-10 guideline.",
+            "keyPoints": [
+              "Choose analogous and complementary pairings for a base hue and balance them with the 60-30-10 guideline."
+            ],
+            "prerequisites": []
+          },
+          "notes": "",
+          "exercises": [],
+          "citations": [],
+          "authored": false
+        },
+        {
+          "id": "lsn_yqhljm",
+          "title": "Three-colour schemes that stay balanced",
+          "objective": "Build triadic and split-complementary palettes from any base hue on the 12-hue wheel.",
+          "kind": "concept",
+          "blueprint": {
+            "summary": "Build triadic and split-complementary palettes from any base hue on the 12-hue wheel.",
+            "keyPoints": [
+              "Build triadic and split-complementary palettes from any base hue on the 12-hue wheel."
+            ],
+            "prerequisites": []
+          },
+          "notes": "",
+          "exercises": [],
+          "citations": [],
+          "authored": false
+        },
+        {
+          "id": "lsn_pgiepv",
+          "title": "Checkpoint: build a palette that works",
+          "objective": "Pick and fix a harmonious palette for a real brief using every scheme from this course.",
+          "kind": "checkpoint",
+          "blueprint": {
+            "summary": "Pick and fix a harmonious palette for a real brief using every scheme from this course.",
+            "keyPoints": [
+              "Pick and fix a harmonious palette for a real brief using every scheme from this course."
+            ],
+            "prerequisites": []
+          },
+          "notes": "",
+          "exercises": [],
+          "citations": [],
+          "authored": false
+        }
+      ]
+    }
+  ],
+  "sources": [],
+  "claims": [],
+  "researchNotes": "## Working notes (from established knowledge; no web sources this run)\n\n**Colour wheel basics**\n- Traditional painter's (RYB) wheel: primaries red, yellow, blue; secondaries orange (R+Y), green (Y+B), violet (B+R); six tertiaries (e.g. red-orange, yellow-green, blue-violet) mix a primary with an adjacent secondary. 12 hues total.\n- Screens use additive RGB (red, green, blue light); printing uses subtractive CMY(K). Mention only as a footnote — the course uses the 12-hue artist's wheel.\n\n**Hue, value, saturation**\n- Hue = the colour family (red, blue…). Value = lightness/darkness. Saturation (chroma) = intensity vs. greyness.\n- Tint = hue + white (lighter); shade = hue + black (darker); tone = hue + grey (less saturated).\n- Misconception: \"pink is a different hue from red\" — pink is a tint of red.\n\n**Harmony schemes (positions on the 12-hue wheel)**\n- Monochromatic: one hue, varied tints/shades/tones.\n- Analogous: 2–4 neighbours, e.g. yellow, yellow-orange, orange. Calm, cohesive; low contrast.\n- Complementary: directly opposite (6 steps apart): red–green, blue–orange, yellow–violet. Maximum hue contrast; vibrate when both fully saturated at equal amounts.\n- Split-complementary: a base hue + the two neighbours of its complement, e.g. blue + yellow-orange + red-orange. Strong contrast, less tension.\n- Triadic: three hues evenly spaced (every 4 steps), e.g. red–yellow–blue, orange–green–violet.\n- Misconception: analogous vs. complementary confusion; \"triadic = any three colours\".\n\n**Warm and cool**\n- Warm: reds, oranges, yellows — feel advancing/energetic. Cool: blues, greens, violets — feel receding/calm. Temperature is relative (a red-violet is cooler than a red-orange).\n\n**Making a scheme work in practice**\n- 60-30-10 rule of thumb from interior design: dominant colour ~60%, secondary ~30%, accent ~10%. A guideline, not a law.\n- Value contrast matters for readability: two colours of different hues but similar lightness are hard to distinguish (and fail greyscale/colour-blind checks). Check by viewing in greyscale.\n- Red–green pairings are a problem for the most common forms of colour-vision deficiency; don't rely on hue alone to carry meaning.\n- Desaturating one of two complements, or letting one dominate, tames clashing.",
+  "createdAt": "2026-12-01T04:26:28.636Z",
+  "updatedAt": "2026-12-01T04:30:44.050Z",
+  "lastBuild": {
+    "finishedAt": "2026-12-01T04:27:43.424Z",
+    "written": 1,
+    "total": 6,
+    "deferred": 5,
+    "ok": true,
+    "detail": ""
+  }
+}

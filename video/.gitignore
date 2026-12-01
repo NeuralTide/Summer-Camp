@@ -1,5 +1,13 @@
 node_modules/
 out/
 .cache/
+/build-timing.mjs
+recording-session.json
 demo-data/progress.json
 demo-data/sessions/
+demo-data/work/
+demo-data/archives/
+# Generated captures and takes; rebuilt by the record scripts.
+/public/demo/
+/public/astronomy-v3/
+/logo-takes/

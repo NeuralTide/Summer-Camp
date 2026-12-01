@@ -587,9 +587,9 @@ function ArchiveSources({ courseId, sourceCount }: { courseId: string; sourceCou
   );
 }
 
-function BuildLog({ log, logRef }: { log: BuildLogEntry[]; logRef: React.RefObject<HTMLDivElement> }) {
+function BuildLog({ log, logRef }: { log: BuildLogEntry[]; logRef: React.RefObject<HTMLDivElement | null> }) {
   return (
-    <div className="log" ref={logRef} style={{ marginTop: 16 }}>
+    <div className="log" ref={logRef as React.RefObject<HTMLDivElement>} style={{ marginTop: 16 }}>
       {log.length === 0 && <div className="faint">Waiting for the agent…</div>}
       {log.map((entry, i) => (
         <div key={i} className="log__row" data-level={entry.level}>

@@ -183,12 +183,16 @@ interface Props {
   nodes: LessonNode[];
   currentLessonId: string | null;
   onOpen: (lessonId: string) => void;
+  /** Controls which panel is open from outside. Only the video uses it: a
+   *  rendered frame has to say what is open without anyone clicking. */
+  openId?: string | null;
 }
 
-export function FieldPath({ course, nodes, currentLessonId, onOpen }: Props) {
+export function FieldPath({ course, nodes, currentLessonId, onOpen, openId: controlledOpenId }: Props) {
   // At most one node's panel is open at a time, so this lives here rather than
   // in each PathNode — opening one has to close whichever other was open.
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [ownOpenId, setOpenId] = useState<string | null>(null);
+  const openId = controlledOpenId === undefined ? ownOpenId : controlledOpenId;
 
   // Escape, and any pointer landing outside a node or its panel, close it.
   // Nodes are excluded from the outside test because their own handler toggles;

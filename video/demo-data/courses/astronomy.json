@@ -1,0 +1,393 @@
+{
+  "id": "astro-spectra",
+  "slug": "astronomy",
+  "title": "High-school astronomy",
+  "topic": "Starlight, spectra & stellar evolution",
+  "description": "Read the light. Trace the life of a star.",
+  "level": "intermediate",
+  "status": "ready",
+  "curation": "manual",
+  "buildConfig": {},
+  "color": "#769826",
+  "units": [
+    {
+      "id": "unit-0",
+      "title": "Read the light",
+      "description": "Explore the fundamentals, one step at a time.",
+      "lessons": [
+        {
+          "id": "astro-0-0",
+          "title": "Starlight as evidence",
+          "objective": "Use evidence in starlight to explain what stars are made of and how they evolve.",
+          "kind": "concept",
+          "notes": "# What starlight reveals\n\nA star’s light tells us about its **temperature, composition, and motion**.\n\n## Color is a thermometer\n\nHotter stars look blue-white. Cooler stars look red-orange. A hotter object emits most strongly at shorter wavelengths.\n\n## Spectra are fingerprints\n\nDark lines in a star’s spectrum are caused by absorption by chemical elements in its atmosphere. Their pattern identifies the elements present.\n\n## Mass shapes a star’s story\n\nMassive stars burn through their fuel faster. They shine brighter but live shorter lives on the main sequence.",
+          "exercises": [
+            {
+              "prompt": "Which star has the higher surface temperature?",
+              "choices": [
+                "A blue-white star",
+                "A red star",
+                "Both have the same temperature"
+              ],
+              "answer": "A blue-white star",
+              "explanation": "A hotter star’s emission peaks at shorter wavelengths. Blue-white stars are hotter than red stars.",
+              "id": "astro-ex-0-0-0",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            },
+            {
+              "prompt": "What do absorption lines in a star’s spectrum reveal?",
+              "choices": [
+                "The elements in its atmosphere",
+                "Its number of planets",
+                "Its distance from Earth"
+              ],
+              "answer": "The elements in its atmosphere",
+              "explanation": "Each element absorbs a characteristic pattern of wavelengths: its spectral fingerprint.",
+              "id": "astro-ex-0-0-1",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            },
+            {
+              "prompt": "Why do massive stars have shorter main-sequence lifetimes?",
+              "choices": [
+                "They consume their fuel much faster",
+                "They contain less hydrogen",
+                "They are always cooler"
+              ],
+              "answer": "They consume their fuel much faster",
+              "explanation": "Their much greater luminosity uses up fuel faster, despite their larger fuel supply.",
+              "id": "astro-ex-0-0-2",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            }
+          ],
+          "citations": [],
+          "authored": true
+        },
+        {
+          "id": "astro-0-1",
+          "title": "Spectral fingerprints",
+          "objective": "Use evidence in starlight to explain what stars are made of and how they evolve.",
+          "kind": "concept",
+          "notes": "# What starlight reveals\n\nA star’s light tells us about its **temperature, composition, and motion**.\n\n## Color is a thermometer\n\nHotter stars look blue-white. Cooler stars look red-orange. A hotter object emits most strongly at shorter wavelengths.\n\n## Spectra are fingerprints\n\nDark absorption lines mark the wavelengths removed by atoms in a star’s atmosphere. Their pattern identifies the elements present.\n\n## Mass shapes a star’s story\n\nMassive stars burn through their fuel faster. They shine brighter but live shorter lives on the main sequence.",
+          "exercises": [
+            {
+              "prompt": "Which star has the higher surface temperature?",
+              "choices": [
+                "A blue-white star",
+                "A red star",
+                "Both have the same temperature"
+              ],
+              "answer": "A blue-white star",
+              "explanation": "A hotter star’s emission peaks at shorter wavelengths. Blue-white stars are hotter than red stars.",
+              "id": "astro-ex-0-1-0",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            },
+            {
+              "prompt": "What do absorption lines in a star’s spectrum reveal?",
+              "choices": [
+                "The elements in its atmosphere",
+                "Its number of planets",
+                "Its distance from Earth"
+              ],
+              "answer": "The elements in its atmosphere",
+              "explanation": "Each element absorbs a characteristic pattern of wavelengths: its spectral fingerprint.",
+              "id": "astro-ex-0-1-1",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            },
+            {
+              "prompt": "Why do massive stars have shorter main-sequence lifetimes?",
+              "choices": [
+                "They consume their fuel much faster",
+                "They contain less hydrogen",
+                "They are always cooler"
+              ],
+              "answer": "They consume their fuel much faster",
+              "explanation": "Their much greater luminosity uses up fuel faster, despite their larger fuel supply.",
+              "id": "astro-ex-0-1-2",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            }
+          ],
+          "citations": [],
+          "authored": true
+        },
+        {
+          "id": "astro-0-2",
+          "title": "Reading stellar motion",
+          "objective": "Use evidence in starlight to explain what stars are made of and how they evolve.",
+          "kind": "concept",
+          "notes": "# What starlight reveals\n\nA star’s light tells us about its **temperature, composition, and motion**.\n\n## Color is a thermometer\n\nHotter stars look blue-white. Cooler stars look red-orange. A hotter object emits most strongly at shorter wavelengths.\n\n## Spectra are fingerprints\n\nDark absorption lines mark the wavelengths removed by atoms in a star’s atmosphere. Their pattern identifies the elements present.\n\n## Mass shapes a star’s story\n\nMassive stars burn through their fuel faster. They shine brighter but live shorter lives on the main sequence.",
+          "exercises": [
+            {
+              "prompt": "Which star has the higher surface temperature?",
+              "choices": [
+                "A blue-white star",
+                "A red star",
+                "Both have the same temperature"
+              ],
+              "answer": "A blue-white star",
+              "explanation": "A hotter star’s emission peaks at shorter wavelengths. Blue-white stars are hotter than red stars.",
+              "id": "astro-ex-0-2-0",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            },
+            {
+              "prompt": "What do absorption lines in a star’s spectrum reveal?",
+              "choices": [
+                "The elements in its atmosphere",
+                "Its number of planets",
+                "Its distance from Earth"
+              ],
+              "answer": "The elements in its atmosphere",
+              "explanation": "Each element absorbs a characteristic pattern of wavelengths: its spectral fingerprint.",
+              "id": "astro-ex-0-2-1",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            },
+            {
+              "prompt": "Why do massive stars have shorter main-sequence lifetimes?",
+              "choices": [
+                "They consume their fuel much faster",
+                "They contain less hydrogen",
+                "They are always cooler"
+              ],
+              "answer": "They consume their fuel much faster",
+              "explanation": "Their much greater luminosity uses up fuel faster, despite their larger fuel supply.",
+              "id": "astro-ex-0-2-2",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            }
+          ],
+          "citations": [],
+          "authored": true
+        }
+      ]
+    },
+    {
+      "id": "unit-1",
+      "title": "The life of a star",
+      "description": "Explore the fundamentals, one step at a time.",
+      "lessons": [
+        {
+          "id": "astro-1-0",
+          "title": "Gravity lights a star",
+          "objective": "Use evidence in starlight to explain what stars are made of and how they evolve.",
+          "kind": "concept",
+          "notes": "# What starlight reveals\n\nA star’s light tells us about its **temperature, composition, and motion**.\n\n## Color is a thermometer\n\nHotter stars look blue-white. Cooler stars look red-orange. A hotter object emits most strongly at shorter wavelengths.\n\n## Spectra are fingerprints\n\nDark absorption lines mark the wavelengths removed by atoms in a star’s atmosphere. Their pattern identifies the elements present.\n\n## Mass shapes a star’s story\n\nMassive stars burn through their fuel faster. They shine brighter but live shorter lives on the main sequence.",
+          "exercises": [
+            {
+              "prompt": "Which star has the higher surface temperature?",
+              "choices": [
+                "A blue-white star",
+                "A red star",
+                "Both have the same temperature"
+              ],
+              "answer": "A blue-white star",
+              "explanation": "A hotter star’s emission peaks at shorter wavelengths. Blue-white stars are hotter than red stars.",
+              "id": "astro-ex-1-0-0",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            },
+            {
+              "prompt": "What do absorption lines in a star’s spectrum reveal?",
+              "choices": [
+                "The elements in its atmosphere",
+                "Its number of planets",
+                "Its distance from Earth"
+              ],
+              "answer": "The elements in its atmosphere",
+              "explanation": "Each element absorbs a characteristic pattern of wavelengths: its spectral fingerprint.",
+              "id": "astro-ex-1-0-1",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            },
+            {
+              "prompt": "Why do massive stars have shorter main-sequence lifetimes?",
+              "choices": [
+                "They consume their fuel much faster",
+                "They contain less hydrogen",
+                "They are always cooler"
+              ],
+              "answer": "They consume their fuel much faster",
+              "explanation": "Their much greater luminosity uses up fuel faster, despite their larger fuel supply.",
+              "id": "astro-ex-1-0-2",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            }
+          ],
+          "citations": [],
+          "authored": true
+        },
+        {
+          "id": "astro-1-1",
+          "title": "The main sequence",
+          "objective": "Use evidence in starlight to explain what stars are made of and how they evolve.",
+          "kind": "concept",
+          "notes": "# What starlight reveals\n\nA star’s light tells us about its **temperature, composition, and motion**.\n\n## Color is a thermometer\n\nHotter stars look blue-white. Cooler stars look red-orange. A hotter object emits most strongly at shorter wavelengths.\n\n## Spectra are fingerprints\n\nDark absorption lines mark the wavelengths removed by atoms in a star’s atmosphere. Their pattern identifies the elements present.\n\n## Mass shapes a star’s story\n\nMassive stars burn through their fuel faster. They shine brighter but live shorter lives on the main sequence.",
+          "exercises": [
+            {
+              "prompt": "Which star has the higher surface temperature?",
+              "choices": [
+                "A blue-white star",
+                "A red star",
+                "Both have the same temperature"
+              ],
+              "answer": "A blue-white star",
+              "explanation": "A hotter star’s emission peaks at shorter wavelengths. Blue-white stars are hotter than red stars.",
+              "id": "astro-ex-1-1-0",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            },
+            {
+              "prompt": "What do absorption lines in a star’s spectrum reveal?",
+              "choices": [
+                "The elements in its atmosphere",
+                "Its number of planets",
+                "Its distance from Earth"
+              ],
+              "answer": "The elements in its atmosphere",
+              "explanation": "Each element absorbs a characteristic pattern of wavelengths: its spectral fingerprint.",
+              "id": "astro-ex-1-1-1",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            },
+            {
+              "prompt": "Why do massive stars have shorter main-sequence lifetimes?",
+              "choices": [
+                "They consume their fuel much faster",
+                "They contain less hydrogen",
+                "They are always cooler"
+              ],
+              "answer": "They consume their fuel much faster",
+              "explanation": "Their much greater luminosity uses up fuel faster, despite their larger fuel supply.",
+              "id": "astro-ex-1-1-2",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            }
+          ],
+          "citations": [],
+          "authored": true
+        },
+        {
+          "id": "astro-1-2",
+          "title": "White dwarfs & supernovae",
+          "objective": "Use evidence in starlight to explain what stars are made of and how they evolve.",
+          "kind": "concept",
+          "notes": "# What starlight reveals\n\nA star’s light tells us about its **temperature, composition, and motion**.\n\n## Color is a thermometer\n\nHotter stars look blue-white. Cooler stars look red-orange. A hotter object emits most strongly at shorter wavelengths.\n\n## Spectra are fingerprints\n\nDark absorption lines mark the wavelengths removed by atoms in a star’s atmosphere. Their pattern identifies the elements present.\n\n## Mass shapes a star’s story\n\nMassive stars burn through their fuel faster. They shine brighter but live shorter lives on the main sequence.",
+          "exercises": [
+            {
+              "prompt": "Which star has the higher surface temperature?",
+              "choices": [
+                "A blue-white star",
+                "A red star",
+                "Both have the same temperature"
+              ],
+              "answer": "A blue-white star",
+              "explanation": "A hotter star’s emission peaks at shorter wavelengths. Blue-white stars are hotter than red stars.",
+              "id": "astro-ex-1-2-0",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            },
+            {
+              "prompt": "What do absorption lines in a star’s spectrum reveal?",
+              "choices": [
+                "The elements in its atmosphere",
+                "Its number of planets",
+                "Its distance from Earth"
+              ],
+              "answer": "The elements in its atmosphere",
+              "explanation": "Each element absorbs a characteristic pattern of wavelengths: its spectral fingerprint.",
+              "id": "astro-ex-1-2-1",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            },
+            {
+              "prompt": "Why do massive stars have shorter main-sequence lifetimes?",
+              "choices": [
+                "They consume their fuel much faster",
+                "They contain less hydrogen",
+                "They are always cooler"
+              ],
+              "answer": "They consume their fuel much faster",
+              "explanation": "Their much greater luminosity uses up fuel faster, despite their larger fuel supply.",
+              "id": "astro-ex-1-2-2",
+              "type": "multiple_choice",
+              "difficulty": 2,
+              "tags": [
+                "astronomy"
+              ]
+            }
+          ],
+          "citations": [],
+          "authored": true
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Fraunhofer lines",
+      "url": "https://en.wikipedia.org/wiki/Fraunhofer_lines",
+      "note": "Wikipedia, CC BY-SA 4.0"
+    }
+  ],
+  "claims": [],
+  "researchNotes": "",
+  "createdAt": "2026-11-30T00:00:00.000Z",
+  "updatedAt": "2026-11-30T00:00:00.000Z"
+}

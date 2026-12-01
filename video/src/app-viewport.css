@@ -1,0 +1,52 @@
+/* Hosts the web app's own stylesheet inside a Remotion frame.
+
+   The app zooms <body> by 1.5 and sizes its full-screen pieces against the
+   real viewport (100vh / --zoom). Here the "screen" is a --vw × --vh box (960 × 560 in the
+   walkthrough, 1280 × 720 in the reveal) zoomed 1.5× inside the window graphic, so the zoom moves onto that box and
+   every viewport-sized rule is restated against it. */
+body { zoom: 1 !important; margin: 0; background: #fff; }
+
+.app-viewport {
+  position: absolute; left: 0; top: 0;
+  --vw: 960px; --vh: 560px;
+  width: var(--vw); height: var(--vh); zoom: 1.5;
+  overflow: hidden;
+  /* Makes this box, not the browser window, the containing block for the
+     app's position: fixed overlays (player, verdict, results). */
+  contain: layout paint;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--font-body); font-size: 15.5px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased; text-align: left;
+  --dock-left: 0px; --dock-right: 0px;
+}
+
+/* Every frame is rendered on its own, so nothing may run on the wall clock.
+   CSS animations are paused and seeked to --t seconds, which a scene sets to
+   the time since the element it wraps appeared. Transitions are off; the
+   scenes animate those states themselves. */
+.app-viewport *, .app-viewport *::before, .app-viewport *::after {
+  transition: none !important;
+  animation-play-state: paused !important;
+  animation-delay: calc(var(--t, 0) * -1s) !important;
+}
+
+.app-viewport .shell { min-height: var(--vh); height: var(--vh); }
+.app-viewport .sidebar { height: var(--vh); }
+.app-viewport .main { height: var(--vh); overflow: hidden; }
+.app-viewport .create { min-height: calc(var(--vh) - 140px); }
+.app-viewport .page.page--chat { height: var(--vh); }
+.app-viewport .player,
+.app-viewport .results { position: absolute; width: var(--vw); height: var(--vh); }
+.app-viewport .player__nav,
+.app-viewport .verdict { position: absolute; left: 0; width: var(--vw); }
+.app-viewport .chat-tab { position: absolute; }
+/* Scenery art with unresolved redistribution rights stays out of the video. */
+.app-viewport .node-row__scenery { display: none !important; }
+
+/* The source viewer and tutor dock: absolute in the box, and the bottom bars
+   narrow with --dock-left / --dock-right exactly as the app's dock rules do. */
+.app-viewport .viewer,
+.app-viewport .chat-dock { position: absolute; height: var(--vh); }
+.app-viewport .player__nav,
+.app-viewport .verdict { left: var(--dock-left); width: calc(var(--vw) - var(--dock-left) - var(--dock-right)); }
+.app-viewport .chat-tab { right: var(--dock-right); }

@@ -1,0 +1,130 @@
+{
+  "music": {
+    "file": "music.mp3",
+    "take": "music-1",
+    "bpm": 120.08,
+    "firstBeat": 0.02,
+    "drop": 8,
+    "finalHit": 56
+  },
+  "duration": 31,
+  "segments": [
+    {
+      "name": "intro",
+      "beats": 8,
+      "g": [
+        92,
+        172
+      ],
+      "focus": [
+        960,
+        540
+      ],
+      "zoom": 1.0,
+      "bg": "#ffffff"
+    },
+    {
+      "name": "reveal",
+      "beats": 8,
+      "g": [
+        262,
+        262
+      ],
+      "focus": [
+        960,
+        540
+      ],
+      "zoom": 1.0,
+      "bg": "#fff4dc",
+      "caption": [
+        "A whole course.",
+        "From one sentence."
+      ],
+      "pointer": false,
+      "titleBeats": 4
+    },
+    {
+      "name": "doing",
+      "beats": 6,
+      "g": [
+        786,
+        846
+      ],
+      "focus": [
+        960,
+        540
+      ],
+      "zoom": 1.0,
+      "bg": "#ecf4d7",
+      "caption": [
+        "Learn by doing."
+      ]
+    },
+    {
+      "name": "sourced",
+      "beats": 6,
+      "g": [
+        394,
+        472
+      ],
+      "focus": [
+        960,
+        540
+      ],
+      "zoom": 1.0,
+      "bg": "#fff3c4",
+      "caption": [
+        "Every claim, sourced."
+      ]
+    },
+    {
+      "name": "ask",
+      "beats": 6,
+      "g": [
+        594,
+        692
+      ],
+      "focus": [
+        960,
+        540
+      ],
+      "zoom": 1.0,
+      "bg": "#ffe9d6",
+      "caption": [
+        "Ask anything."
+      ]
+    },
+    {
+      "name": "earn",
+      "beats": 6,
+      "g": [
+        1020,
+        1096
+      ],
+      "focus": [
+        960,
+        540
+      ],
+      "zoom": 1.0,
+      "bg": "#ecf4d7",
+      "caption": [
+        "Earn every crown."
+      ],
+      "pointer": false
+    },
+    {
+      "name": "agents",
+      "beats": 6,
+      "section": "harness"
+    },
+    {
+      "name": "native",
+      "beats": 6,
+      "section": "rust"
+    },
+    {
+      "name": "logo",
+      "beats": 10
+    }
+  ]
+}

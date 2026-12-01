@@ -28,3 +28,4 @@ npm-debug.log*
 
 # Rust
 target/
+__pycache__/

@@ -1,12 +1,91 @@
 import React from 'react';
-import {AbsoluteFill, Composition, Easing, Img, Sequence, interpolate, registerRoot, spring, staticFile, useCurrentFrame} from 'remotion';
-import './style.css';
-const C={ink:'#272622',cream:'#fff4dc',olive:'#769826',lime:'#a1cb35',ember:'#ff9d4d'};
-const ease=Easing.bezier(.22,1,.36,1);
-const tween=(f:number,a:number,b:number,x:number,y:number)=>interpolate(f,[a,b],[x,y],{extrapolateLeft:'clamp',extrapolateRight:'clamp',easing:ease});
-const Tag:React.FC<{children:React.ReactNode}>=({children})=><div style={{fontSize:20,letterSpacing:3,textTransform:'uppercase',fontFamily:'monospace',color:C.olive,marginBottom:24}}>{children}</div>;
-function Opening(){const f=useCurrentFrame();return <AbsoluteFill style={{padding:'130px 150px'}}><Tag>A personal open-source project</Tag><div style={{fontSize:110,lineHeight:1.02,letterSpacing:-6,fontWeight:650,transform:`translateY(${tween(f,0,22,35,0)}px)`,opacity:tween(f,0,16,0,1)}}>I turned curiosity<br/>into a <span style={{color:C.olive}}>learning path.</span></div><div style={{position:'absolute',left:150,top:520,width:1620,height:230,background:C.cream,borderRadius:40,boxShadow:'0 12px 0 #e7d7b1',display:'flex',alignItems:'center',padding:'0 64px',gap:35,transform:`translateY(${tween(f,12,32,70,0)}px)`,opacity:tween(f,12,28,0,1)}}><span style={{fontSize:24,color:'#5f5b4f'}}>I WANT TO LEARN</span><span style={{fontSize:72,letterSpacing:-3}}>Color theory</span><span style={{marginLeft:'auto',width:96,height:96,background:C.ember,borderRadius:30,display:'grid',placeItems:'center',fontSize:60,boxShadow:'0 8px 0 #e5883c',transform:`translateY(${f>=64&&f<69?6:0}px)`}}>↗</span></div><div style={{position:'absolute',bottom:130,left:150,fontSize:28,color:'#5f5b4f'}}>I built Summer Camp, an AI course generator.</div></AbsoluteFill>}
-function Product({kind}:{kind:'path'|'exercise'}){const f=useCurrentFrame();const path=kind==='path';const file=path?(f<66?'path':'start'):(f<33?'question':f<57?'selected':'correct');return <AbsoluteFill><div style={{position:'absolute',left:110,top:85,width:540}}><Tag>{path?'01 / Find your trail':'02 / Learn by doing'}</Tag><h1 style={{fontSize:78,lineHeight:1.03,letterSpacing:-4,margin:'0 0 30px'}}>{path?<>One topic.<br/>Your own<br/><span style={{color:C.olive}}>way through.</span></>:<>A little practice.<br/><span style={{color:C.olive}}>A little progress.</span></>}</h1><p style={{fontSize:29,lineHeight:1.45,color:'#5f5b4f',maxWidth:470}}>{path?'Powered by the coding agent you already use.':'Lessons and exercises, one step at a time.'}</p><div style={{marginTop:55,display:'inline-block',padding:'15px 24px',borderRadius:20,background:path?C.cream:C.lime,fontSize:22}}>{path?'No separate model API key.':'Try it. Get feedback. Keep going.'}</div></div><div style={{position:'absolute',left:710,top:65,width:1100,height:920,overflow:'hidden',borderRadius:32,boxShadow:'0 12px 0 #e7d7b1, 0 25px 70px #27262212',background:'white',transform:`translateY(${tween(f,0,18,45,0)}px)`,opacity:tween(f,0,12,0,1)}}><Img src={staticFile(`captures/${file}.png`)} style={{position:'absolute',height:960,width:1440,maxWidth:'none',left:path?-280:-170,top:path?-25:-20,transform:`scale(${tween(f,0,100,1,1.025)})`,transformOrigin:path?'55% 35%':'50% 50%'}}/></div><div style={{position:'absolute',left:110,bottom:65,fontSize:17,letterSpacing:1,color:'#6d675a',fontFamily:'monospace'}}>SUMMER CAMP / REAL APP · DEMO COURSE</div></AbsoluteFill>}
-function Close(){const f=useCurrentFrame();const s=spring({frame:f,fps:30,config:{damping:22,stiffness:150}});return <AbsoluteFill style={{alignItems:'center',justifyContent:'center',background:C.cream}}><Img src={staticFile('icon.svg')} style={{width:170,height:170,marginBottom:25,transform:`scale(${.8+s*.2})`,opacity:tween(f,0,12,0,1)}}/><div style={{fontSize:126,fontWeight:650,letterSpacing:-7}}>Summer Camp</div><div style={{fontSize:35,marginTop:16,color:'#5f5b4f'}}>Follow your curiosity.</div><div style={{marginTop:65,fontSize:24,background:C.olive,color:'white',padding:'20px 34px',borderRadius:24}}>github.com/NeuralTide/Summer-Camp</div><div style={{fontSize:19,marginTop:30,letterSpacing:2,fontFamily:'monospace'}}>A PERSONAL OPEN-SOURCE PROJECT</div></AbsoluteFill>}
-const Film=()=> <AbsoluteFill style={{background:'#fff',color:C.ink,fontFamily:'Instrument, sans-serif'}}><Sequence durationInFrames={84}><Opening/></Sequence><Sequence from={84} durationInFrames={114}><Product kind="path"/></Sequence><Sequence from={198} durationInFrames={135}><Product kind="exercise"/></Sequence><Sequence from={333}><Close/></Sequence><div style={{position:'absolute',bottom:0,left:0,width:'100%',height:8,background:C.cream}}><div style={{height:'100%',background:C.olive,width:`${useCurrentFrame()/449*100}%`}}/></div></AbsoluteFill>;
-registerRoot(()=> <Composition id="SummerCamp" component={Film} width={1920} height={1080} fps={30} durationInFrames={450}/>);
+import {AbsoluteFill, Audio, Composition, Img, Sequence, registerRoot, spring, staticFile, useCurrentFrame} from 'remotion';
+import {AppWindow, C, EndCard, measuring, measuringWide, Pointer, Pulse} from './app-window';
+import {HarnessSection, RustSection} from './scenes/Sections';
+import {point, ramp, story} from './frame';
+import {RevealFilm, revealDuration} from './reveal';
+
+const {openAt, closeAt, duration} = story;
+
+type CameraKey = {f: number; z: number; at?: string; x?: number; y?: number; ax?: number};
+/** How far the keyframed moves are taken: 1 is as keyed, 0 is a locked-off wide shot. */
+const ZOOM_AMOUNT = 0.5, PAN_AMOUNT = 0.6;
+const cameraKeys = (story.camera as CameraKey[]).map(k => {
+  const p = k.at ? point(k.at, k.ax ?? 0.5, 0.5) : {x: k.x ?? 720, y: k.y ?? 442};
+  return {f: k.f, z: k.z > 1 ? 1 + (k.z - 1) * ZOOM_AMOUNT : k.z, x: 720 + (p.x - 720) * PAN_AMOUNT, y: 442 + (p.y - 442) * PAN_AMOUNT};
+});
+function rawCamera(f: number) {
+  const i = cameraKeys.findIndex(k => k.f > f);
+  const a = cameraKeys[Math.max(0, i < 0 ? cameraKeys.length - 1 : i - 1)]!;
+  const b = cameraKeys[i < 0 ? cameraKeys.length - 1 : i]!;
+  const t = a.f === b.f ? 1 : ramp(f, a.f, b.f, 0, 1);
+  return {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t};
+}
+/** The keyframed camera, blended with its neighbours (Gaussian, ±14 frames) so a
+ *  move eases out of the last one instead of stopping dead at every keyframe. */
+const KERNEL = Array.from({length: 29}, (_, i) => Math.exp(-((i - 14) ** 2) / (2 * 6 ** 2)));
+const KSUM = KERNEL.reduce((a, b) => a + b, 0);
+function camera(f: number) {
+  let x = 0, y = 0, z = 0;
+  KERNEL.forEach((w, i) => {
+    const c = rawCamera(f + i - 14);
+    x += c.x * w; y += c.y * w; z += c.z * w;
+  });
+  return {x: x / KSUM, y: y / KSUM, z: z / KSUM};
+}
+
+function IconLaunch() {
+  const f = useCurrentFrame();
+  const fps = story.fps;
+  const pop = spring({frame: f - 2, fps, config: {damping: 9, stiffness: 150, mass: 0.7}});
+  const press = f >= 32 ? 1 - 0.1 * (1 - spring({frame: f - 32, fps, config: {damping: 7, stiffness: 260, mass: 0.5}})) : 1;
+  const shrink = (0.6 + 0.4 * pop) * ramp(f, 36, 58, 1, 0.25), alpha = ramp(f, 42, 53, 1, 0);
+  const px = ramp(f, 5, 30, 1360, 1000), py = ramp(f, 5, 30, 790, 550);
+  return <AbsoluteFill style={{opacity: alpha, alignItems: 'center', justifyContent: 'center', fontFamily: 'Instrument,sans-serif', color: C.ink}}><div style={{transform: `scale(${shrink * press})`, filter: 'drop-shadow(0 18px 22px #27262212)'}}><Img src={staticFile('logo.png')} style={{width: 380, height: 380, objectFit: 'contain'}} /></div><div style={{position: 'absolute', top: 764, fontSize: 27, letterSpacing: -0.5, opacity: ramp(f, 0, 14, 0, 1)}}>Summer Camp</div><Pointer x={px} y={py} pressed={f >= 32 && f < 37} /><Pulse x={1000} y={550} age={f - 33} /></AbsoluteFill>;
+}
+
+function Window() {
+  const f = useCurrentFrame();
+  if (f < openAt || f > closeAt + 12) return null;
+  const cam = measuring ? {x: 720, y: 442, z: 1} : camera(f);
+  // Springs open past full size and settles: a soft overshoot, then a smaller one back.
+  const open = spring({frame: f - openAt, fps: story.fps, config: {damping: 11, stiffness: 120, mass: 0.9}});
+  const rise = spring({frame: f - openAt, fps: story.fps, config: {damping: 13, stiffness: 90, mass: 1}});
+  const exit = ramp(f, closeAt - 9, closeAt + 11, 1, 0);
+  return (
+    <div style={{position: 'absolute', left: 960, top: 540, transform: `scale(${cam.z}) translate(${-cam.x}px,${-cam.y}px)`, transformOrigin: '0 0', opacity: exit}}>
+      <AppWindow g={f} wide={measuringWide} showPointer={f >= 59} style={{transform: measuring ? 'none' : `translateY(${(1 - rise) * 140}px) scale(${0.2 + open * 0.8})`, transformOrigin: '720px 620px', opacity: measuring ? 1 : ramp(f, 38, 45, 0, 1)}} />
+    </div>
+  );
+}
+
+function Close() {
+  const f = useCurrentFrame();
+  return <div style={{position: 'absolute', inset: 0, opacity: ramp(f, 0, 10, 0, 1), transform: `translateY(${ramp(f, 0, 20, 24, 0)}px)`}}><EndCard /></div>;
+}
+
+/** Sections read the absolute frame, like every scene in the app part. */
+function Section({kind}: {kind: 'harness' | 'rust'}) {
+  const f = useCurrentFrame() + (kind === 'harness' ? story.sections.harness : story.sections.rust);
+  return kind === 'harness' ? <HarnessSection f={f} /> : <RustSection f={f} />;
+}
+
+function Film() {
+  return (
+    <AbsoluteFill style={{background: 'white'}}>
+      <Sequence durationInFrames={59}><IconLaunch /></Sequence>
+      <Window />
+      <Sequence from={story.sections.harness} durationInFrames={story.sections.rust - story.sections.harness}><Section kind="harness" /></Sequence>
+      <Sequence from={story.sections.rust} durationInFrames={story.sections.end - story.sections.rust}><Section kind="rust" /></Sequence>
+      <Sequence from={story.sections.end}><Close /></Sequence>
+      {!measuring && <Audio src={staticFile('tactile.wav')} />}
+    </AbsoluteFill>
+  );
+}
+
+registerRoot(() => (
+  <>
+    <Composition id="SummerCampReveal" component={RevealFilm} width={1920} height={1080} fps={story.fps} durationInFrames={revealDuration} />
+    <Composition id="SummerCamp" component={Film} width={1920} height={1080} fps={story.fps} durationInFrames={duration} />
+  </>
+));

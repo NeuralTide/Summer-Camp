@@ -226,7 +226,7 @@ export default function App() {
   );
 }
 
-function Shell({
+export function Shell({
   route,
   onNavigate,
   onHome,

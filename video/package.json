@@ -4,15 +4,20 @@
   "type": "module",
   "scripts": {
     "studio": "remotion studio src/index.tsx",
-    "render": "remotion render src/index.tsx SummerCamp out/summer-camp.mp4 --concurrency=2",
-    "poster": "remotion still src/index.tsx SummerCamp out/poster.png --frame=410",
-    "typecheck": "tsc --noEmit"
+    "render": "remotion render src/index.tsx SummerCamp out/summer-camp.mp4 --concurrency=4",
+    "poster": "remotion still src/index.tsx SummerCamp out/poster.png --frame=456",
+    "typecheck": "tsc --noEmit",
+    "measure": "node scripts/measure.mjs",
+    "qa": "node scripts/qa.mjs",
+    "audio": "python3 scripts/make-audio.py"
   },
   "dependencies": {
     "@remotion/cli": "4.0.532",
     "remotion": "4.0.532",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "@remotion/bundler": "4.0.532",
+    "@remotion/renderer": "4.0.532"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

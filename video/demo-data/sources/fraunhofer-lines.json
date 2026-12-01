@@ -1,0 +1,17 @@
+{
+ "title": "Fraunhofer lines",
+ "url": "https://en.wikipedia.org/wiki/Fraunhofer_lines",
+ "revision": 1358424640,
+ "license": "CC BY-SA 4.0, Wikipedia contributors",
+ "text": "The Fraunhofer lines are a set of spectral absorption lines. They are dark absorption lines, seen in the optical spectrum of the Sun, and are formed when atoms in the solar atmosphere absorb light being emitted by the solar photosphere. The lines are named after German physicist Joseph von Fraunhofer, who observed them in 1814.\n\nDiscovery\nIn 1802, English chemist William Hyde Wollaston was the first person to note the appearance of a number of dark features in the solar spectrum. In 1814, Joseph von Fraunhofer independently rediscovered the lines and began to systematically study and measure their wavelengths. He mapped over 570 lines, designating the most prominent with the letters A through K and weaker lines with other letters. Modern observations of sunlight can detect many thousands of lines.\nAbout 45 years later, Gustav Kirchhoff and Robert Bunsen noticed that several Fraunhofer lines coincide with characteristic emission lines identified in the spectra of heated chemical elements. They inferred that dark lines in the solar spectrum are caused by absorption by chemical elements in the solar atmosphere. Some of the other observed features were instead identified as telluric lines originating from absorption by oxygen molecules in the Earth's atmosphere.\n\nSources\nThe Fraunhofer lines are typical spectral absorption lines. Absorption lines are narrow regions of decreased intensity in a spectrum, which are the result of photons being absorbed as light passes from the source to the detector. In the Sun, Fraunhofer lines are a result of gas in the Sun's atmosphere and outer photosphere. These regions have lower temperatures than gas in the inner photosphere, and absorbs some of the light emitted by it.",
+ "citation": {
+  "block": "Dark lines in a star’s spectrum are caused by absorption by chemical elements in its atmosphere. Their pattern identifies the elements present.",
+  "claim": "Dark lines in a star’s spectrum are caused by absorption by chemical elements in its atmosphere.",
+  "quote": "They inferred that dark lines in the solar spectrum are caused by absorption by chemical elements in the solar atmosphere.",
+  "start": 1003,
+  "end": 1125,
+  "support": "restated",
+  "score": 0.69,
+  "verified": true
+ }
+}

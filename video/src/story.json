@@ -1,0 +1,628 @@
+{
+  "fps": 30,
+  "duration": 1474,
+  "openAt": 38,
+  "closeAt": 1098,
+  "scenes": {
+    "create": 38,
+    "course": 236,
+    "notes": 322,
+    "ex1": 762,
+    "ex2": 854,
+    "ex3": 940,
+    "results": 1012
+  },
+  "typing": {
+    "start": 100,
+    "end": 146,
+    "text": "Teach me high-school astronomy."
+  },
+  "chatAt": 168,
+  "replyAt": 206,
+  "panelAt": 290,
+  "scroll": {
+    "start": 342,
+    "end": 376,
+    "to": 150
+  },
+  "exercises": [
+    {
+      "scene": "ex1",
+      "pick": 0,
+      "chooseAt": 790,
+      "checkAt": 816,
+      "correct": true
+    },
+    {
+      "scene": "ex2",
+      "pick": 2,
+      "chooseAt": 880,
+      "checkAt": 904,
+      "correct": false
+    },
+    {
+      "scene": "ex3",
+      "pick": 0,
+      "chooseAt": 960,
+      "checkAt": 978,
+      "correct": true
+    }
+  ],
+  "targets": {
+    "rest": {
+      "x": 762,
+      "y": 452
+    },
+    "composer": {
+      "sel": "[data-target=composer]",
+      "at": 90,
+      "ax": 0.22
+    },
+    "send": {
+      "sel": ".composer__send",
+      "at": 150
+    },
+    "build": {
+      "sel": ".setup-card .btn--primary",
+      "at": 220
+    },
+    "node": {
+      "sel": ".node[data-current]",
+      "at": 280
+    },
+    "start": {
+      "sel": ".node-panel__action",
+      "at": 305
+    },
+    "next": {
+      "sel": ".player__nav .btn--primary",
+      "at": 388,
+      "ax": 0.4
+    },
+    "ex1pick": {
+      "sel": "[data-choice='0']",
+      "at": 776,
+      "ax": 0.3
+    },
+    "ex2pick": {
+      "sel": "[data-choice='2']",
+      "at": 866,
+      "ax": 0.3
+    },
+    "ex3pick": {
+      "sel": "[data-choice='0']",
+      "at": 950,
+      "ax": 0.3
+    },
+    "continue": {
+      "sel": ".results .btn--primary",
+      "at": 1056
+    },
+    "cited": {
+      "sel": ".article__body [data-sourced]",
+      "at": 400,
+      "ax": 0.62
+    },
+    "viewerMark": {
+      "sel": ".viewer__page mark",
+      "at": 450
+    },
+    "viewerClose": {
+      "sel": ".viewer .viewer__close",
+      "at": 470
+    },
+    "askTab": {
+      "sel": ".chat-tab",
+      "at": 500
+    },
+    "askInput": {
+      "sel": "[data-target=ask]",
+      "at": 530,
+      "ax": 0.3
+    },
+    "askSend": {
+      "sel": ".chat-dock__send .btn",
+      "at": 590
+    },
+    "dockFeed": {
+      "sel": ".chat-dock__feed",
+      "at": 700,
+      "ay": 0.42
+    },
+    "dockClose": {
+      "sel": ".chat-dock .viewer__close",
+      "at": 720
+    }
+  },
+  "cursor": [
+    [
+      56,
+      "rest"
+    ],
+    [
+      74,
+      "rest"
+    ],
+    [
+      94,
+      "composer"
+    ],
+    [
+      150,
+      "composer"
+    ],
+    [
+      162,
+      "send"
+    ],
+    [
+      212,
+      "send"
+    ],
+    [
+      228,
+      "build"
+    ],
+    [
+      262,
+      "build"
+    ],
+    [
+      282,
+      "node"
+    ],
+    [
+      298,
+      "node"
+    ],
+    [
+      312,
+      "start"
+    ],
+    [
+      376,
+      "start"
+    ],
+    [
+      392,
+      "cited"
+    ],
+    [
+      406,
+      "cited"
+    ],
+    [
+      470,
+      "cited"
+    ],
+    [
+      484,
+      "viewerClose"
+    ],
+    [
+      490,
+      "viewerClose"
+    ],
+    [
+      506,
+      "askTab"
+    ],
+    [
+      514,
+      "askTab"
+    ],
+    [
+      532,
+      "askInput"
+    ],
+    [
+      586,
+      "askInput"
+    ],
+    [
+      594,
+      "askSend"
+    ],
+    [
+      612,
+      "askSend"
+    ],
+    [
+      640,
+      "dockFeed"
+    ],
+    [
+      712,
+      "dockFeed"
+    ],
+    [
+      726,
+      "dockClose"
+    ],
+    [
+      734,
+      "dockClose"
+    ],
+    [
+      750,
+      "next"
+    ],
+    [
+      772,
+      "next"
+    ],
+    [
+      786,
+      "ex1pick"
+    ],
+    [
+      798,
+      "ex1pick"
+    ],
+    [
+      812,
+      "next"
+    ],
+    [
+      858,
+      "next"
+    ],
+    [
+      876,
+      "ex2pick"
+    ],
+    [
+      888,
+      "ex2pick"
+    ],
+    [
+      900,
+      "next"
+    ],
+    [
+      944,
+      "next"
+    ],
+    [
+      956,
+      "ex3pick"
+    ],
+    [
+      966,
+      "ex3pick"
+    ],
+    [
+      974,
+      "next"
+    ],
+    [
+      1028,
+      "next"
+    ],
+    [
+      1056,
+      "continue"
+    ]
+  ],
+  "clicks": [
+    [
+      96,
+      "composer"
+    ],
+    [
+      166,
+      "send"
+    ],
+    [
+      232,
+      "build"
+    ],
+    [
+      286,
+      "node"
+    ],
+    [
+      316,
+      "start"
+    ],
+    [
+      406,
+      "cited"
+    ],
+    [
+      488,
+      "viewerClose"
+    ],
+    [
+      510,
+      "askTab"
+    ],
+    [
+      536,
+      "askInput"
+    ],
+    [
+      598,
+      "askSend"
+    ],
+    [
+      730,
+      "dockClose"
+    ],
+    [
+      756,
+      "next"
+    ],
+    [
+      790,
+      "ex1pick"
+    ],
+    [
+      816,
+      "next"
+    ],
+    [
+      848,
+      "next"
+    ],
+    [
+      880,
+      "ex2pick"
+    ],
+    [
+      904,
+      "next"
+    ],
+    [
+      934,
+      "next"
+    ],
+    [
+      960,
+      "ex3pick"
+    ],
+    [
+      978,
+      "next"
+    ],
+    [
+      1006,
+      "next"
+    ]
+  ],
+  "camera": [
+    {
+      "f": 38,
+      "z": 0.9
+    },
+    {
+      "f": 66,
+      "z": 1
+    },
+    {
+      "f": 76,
+      "z": 1
+    },
+    {
+      "f": 100,
+      "at": "composer",
+      "z": 1.38
+    },
+    {
+      "f": 150,
+      "at": "composer",
+      "z": 1.38
+    },
+    {
+      "f": 178,
+      "y": 470,
+      "z": 1.2
+    },
+    {
+      "f": 208,
+      "y": 470,
+      "z": 1.2
+    },
+    {
+      "f": 222,
+      "at": "build",
+      "z": 1.32
+    },
+    {
+      "f": 232,
+      "at": "build",
+      "z": 1.32
+    },
+    {
+      "f": 246,
+      "z": 1
+    },
+    {
+      "f": 258,
+      "z": 1
+    },
+    {
+      "f": 280,
+      "at": "node",
+      "z": 1.4
+    },
+    {
+      "f": 314,
+      "at": "node",
+      "z": 1.4
+    },
+    {
+      "f": 330,
+      "z": 1
+    },
+    {
+      "f": 340,
+      "z": 1
+    },
+    {
+      "f": 362,
+      "y": 400,
+      "z": 1.16
+    },
+    {
+      "f": 380,
+      "y": 400,
+      "z": 1.16
+    },
+    {
+      "f": 398,
+      "at": "cited",
+      "z": 1.32
+    },
+    {
+      "f": 408,
+      "at": "cited",
+      "z": 1.32
+    },
+    {
+      "f": 424,
+      "z": 1.0
+    },
+    {
+      "f": 444,
+      "z": 1.18,
+      "x": 640,
+      "y": 480
+    },
+    {
+      "f": 468,
+      "z": 1.18,
+      "x": 640,
+      "y": 480
+    },
+    {
+      "f": 482,
+      "x": 500,
+      "y": 442,
+      "z": 1.12
+    },
+    {
+      "f": 492,
+      "z": 1.0
+    },
+    {
+      "f": 520,
+      "z": 1.0
+    },
+    {
+      "f": 538,
+      "at": "askInput",
+      "z": 1.38
+    },
+    {
+      "f": 592,
+      "at": "askInput",
+      "z": 1.38
+    },
+    {
+      "f": 612,
+      "at": "dockFeed",
+      "z": 1.32
+    },
+    {
+      "f": 712,
+      "at": "dockFeed",
+      "z": 1.32
+    },
+    {
+      "f": 736,
+      "z": 1.0
+    },
+    {
+      "f": 766,
+      "z": 1.0
+    },
+    {
+      "f": 774,
+      "z": 1
+    },
+    {
+      "f": 796,
+      "y": 520,
+      "z": 1.3
+    },
+    {
+      "f": 842,
+      "y": 520,
+      "z": 1.3
+    },
+    {
+      "f": 856,
+      "z": 1.12,
+      "y": 470
+    },
+    {
+      "f": 868,
+      "y": 520,
+      "z": 1.3
+    },
+    {
+      "f": 928,
+      "y": 520,
+      "z": 1.3
+    },
+    {
+      "f": 946,
+      "y": 520,
+      "z": 1.3
+    },
+    {
+      "f": 996,
+      "y": 520,
+      "z": 1.3
+    },
+    {
+      "f": 1016,
+      "z": 1
+    },
+    {
+      "f": 1036,
+      "z": 1
+    },
+    {
+      "f": 1060,
+      "y": 430,
+      "z": 1.22
+    },
+    {
+      "f": 1098,
+      "y": 430,
+      "z": 1.22
+    }
+  ],
+  "chimes": [
+    818,
+    906,
+    980
+  ],
+  "wrong": [
+    906
+  ],
+  "citation": {
+    "hoverAt": 392,
+    "openAt": 408,
+    "closeAt": 490
+  },
+  "tutor": {
+    "openAt": 512,
+    "typing": {
+      "start": 540,
+      "end": 584,
+      "text": "Why does a hotter star look bluer?"
+    },
+    "askAt": 600,
+    "replyAt": 630,
+    "replyEnd": 684,
+    "closeAt": 732
+  },
+  "sections": {
+    "harness": 1102,
+    "rust": 1240,
+    "end": 1378
+  }
+}
