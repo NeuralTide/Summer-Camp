@@ -7,7 +7,7 @@
 //!
 //! Sizes are CSS pixels, as the TSX passes them (`<IconHome size={19} />`).
 
-use gpui::{ImageSource, Img, SharedString, Svg, img, prelude::*, svg};
+use gpui::{ImageSource, Img, SharedString, img, prelude::*, svg};
 
 use crate::style::css;
 
@@ -122,13 +122,35 @@ impl Icon {
 }
 
 /// An icon at `size` CSS pixels, tinted by the inherited text colour.
-pub fn icon(which: Icon, size: f32) -> Svg {
-    svg().path(which.path()).size(css(size)).flex_none()
+///
+/// GPUI paints an SVG in the colour set on the `Svg` element itself and does
+/// not inherit text colour the way CSS `currentColor` does, so an icon built
+/// bare paints nothing. This reads the inherited colour when it renders.
+pub fn icon(which: Icon, size: f32) -> IconView {
+    IconView { which, size }
 }
 
 /// An icon at its Icons.tsx default size.
-pub fn icon_default(which: Icon) -> Svg {
+pub fn icon_default(which: Icon) -> IconView {
     icon(which, which.default_size())
+}
+
+/// See [`icon`].
+#[derive(IntoElement)]
+pub struct IconView {
+    which: Icon,
+    size: f32,
+}
+
+impl RenderOnce for IconView {
+    fn render(self, window: &mut gpui::Window, _cx: &mut gpui::App) -> impl IntoElement {
+        let color = window.text_style().color;
+        svg()
+            .path(self.which.path())
+            .size(css(self.size))
+            .flex_none()
+            .text_color(color)
+    }
 }
 
 /// The product mark (campfire), in its own colours: ink, flame and accent.
