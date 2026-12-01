@@ -58,6 +58,11 @@ mod tests {
     use super::*;
 
     #[test]
+    fn tutor_label_is_embedded() {
+        assert!(bytes("icons/ask-label.svg").is_some());
+    }
+
+    #[test]
     fn every_font_weight_is_embedded() {
         for f in [
             "IBMPlexSans-Regular",

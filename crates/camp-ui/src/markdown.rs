@@ -447,6 +447,7 @@ pub fn inline(source: &str, text: camp_theme::Rgba) -> Div {
         text,
         code_chip: false,
         compact: false,
+        heading: false,
     };
     let mut ids = 0usize;
     let seed = seed(source);
@@ -546,7 +547,7 @@ fn render_block(block: &Block, ink: Ink, seed: u64, ids: &mut usize) -> AnyEleme
                 (3, true) => 15.0,
                 (_, true) => 14.0,
             };
-            paragraph(inlines, ink, seed, ids)
+            paragraph(inlines, Ink { heading: true, ..ink }, seed, ids)
                 .font_family(font::DISPLAY)
                 .font_weight(W600)
                 .text_size(css(size))
@@ -663,17 +664,30 @@ struct Ink {
     code_chip: bool,
     /// `.article--compact`: chat bubbles' smaller type.
     compact: bool,
+    /// Heading text: display face at 600, which every run must carry
+    /// because runs name their own font.
+    heading: bool,
 }
 
 const ARTICLE: Ink = Ink {
     text: color::INK,
     code_chip: true,
     compact: false,
+    heading: false,
 };
 
 fn run(len: usize, span: &Span, ink: Ink) -> TextRun {
-    let mut f = gpui::font(if span.code { font::MONO } else { font::BODY });
-    f.weight = if span.bold { W600 } else { FontWeight::NORMAL };
+    let family = match (span.code, ink.heading) {
+        (true, _) => font::MONO,
+        (false, true) => font::DISPLAY,
+        (false, false) => font::BODY,
+    };
+    let mut f = gpui::font(family);
+    f.weight = match (span.bold, ink.heading) {
+        (true, true) => FontWeight::BOLD,
+        (false, true) | (true, false) => W600,
+        (false, false) => FontWeight::NORMAL,
+    };
     f.style = if span.italic { FontStyle::Italic } else { FontStyle::Normal };
     TextRun {
         len,

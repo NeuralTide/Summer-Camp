@@ -58,6 +58,10 @@ impl CampApp {
                 })
             })
             .collect();
+        // Typing can complete an answer, which enables Check.
+        for input in &self.answer_inputs {
+            cx.observe(input, |_, _, cx| cx.notify()).detach();
+        }
         self.fields["reflection"].update(cx, |f, cx| f.set_text("", cx));
     }
     pub fn collect_answer(&self, cx: &App) -> Result<Answer> {
@@ -170,6 +174,18 @@ impl CampApp {
         } else {
             camp_sfx::Cue::Wrong
         });
+        if !result.retryable {
+            // Lock the typed answers and mark each blank as the grade says.
+            let detail = result.result.detail.clone().unwrap_or_default();
+            let blanks = matches!(ex.kind, PlayableKind::FillBlank { .. });
+            for (n, input) in self.answer_inputs.iter().enumerate() {
+                let verdict = blanks.then(|| detail.get(n).is_some_and(|d| d.correct));
+                input.update(cx, |f, cx| {
+                    f.set_disabled(true, cx);
+                    f.set_verdict(verdict, cx);
+                });
+            }
+        }
         if result.retryable {
             self.error = Some(result.result.feedback);
         } else {
@@ -200,7 +216,7 @@ use gpui::{Div, div, prelude::*};
 
 impl CampApp {
     /// What the player's primary button does now, if it is enabled.
-    pub fn primary_action(&self) -> Option<Action> {
+    pub fn primary_action(&self, cx: &App) -> Option<Action> {
         let p = self.playing.as_ref()?;
         if self.busy {
             return None;
@@ -208,10 +224,28 @@ impl CampApp {
         match (p.index, &p.feedback) {
             (None, _) => Some(Action::NotesDone),
             (Some(_), Some(_)) => Some(Action::Next),
-            (Some(i), None) => {
-                let flashcard = matches!(p.session.exercises[i].kind, PlayableKind::Flashcard { .. });
-                (!flashcard || p.rating.is_some()).then_some(Action::Check)
-            }
+            (Some(i), None) => self.has_answer(p, i, cx).then_some(Action::Check),
+        }
+    }
+
+    /// Whether the exercise has a complete answer to check, as each web
+    /// exercise decides before it registers one.
+    fn has_answer(&self, p: &crate::app::Playing, i: usize, cx: &App) -> bool {
+        let text = |n: usize| {
+            self.answer_inputs
+                .get(n)
+                .is_some_and(|f| !f.read(cx).text().trim().is_empty())
+        };
+        match &p.session.exercises[i].kind {
+            PlayableKind::MultipleChoice { .. } | PlayableKind::TrueFalse => !p.selected.is_empty(),
+            PlayableKind::MultiSelect { .. } => !p.selected.is_empty(),
+            PlayableKind::FillBlank { word_bank: Some(_), .. } => p.blanks.iter().all(|b| !b.is_empty()),
+            PlayableKind::FillBlank { blank_count, .. } => (0..*blank_count).all(text),
+            PlayableKind::MatchPairs { .. } => p.pairings.iter().all(|x| x.is_some()),
+            PlayableKind::OrderSequence { .. } => true,
+            PlayableKind::Categorize { .. } => p.categories.iter().all(|x| x.is_some()),
+            PlayableKind::ShortAnswer { .. } => text(0),
+            PlayableKind::Flashcard { .. } => p.rating.is_some(),
         }
     }
 
@@ -555,12 +589,8 @@ impl CampApp {
         } else {
             ("Check", Action::Check, Variant::Primary)
         };
-        let flashcard_unrated = !reading
-            && p.feedback.is_none()
-            && p.rating.is_none()
-            && p.index
-                .map(|i| matches!(s.exercises[i].kind, camp_core::session::PlayableKind::Flashcard { .. }))
-                .unwrap_or(false);
+        // Check waits for a complete answer; Next is always available.
+        let primary_off = self.primary_action(cx).is_none();
         let nav = div()
             .absolute()
             .left_0()
@@ -588,7 +618,7 @@ impl CampApp {
                             Button::new("player-primary", label)
                                 .variant(variant)
                                 .full_width(true)
-                                .disabled(flashcard_unrated || self.busy)
+                                .disabled(primary_off)
                                 .on_click(cx.listener(move |this, _, w, cx| this.dispatch(action.clone(), w, cx))),
                         ),
                     ),
@@ -600,7 +630,7 @@ impl CampApp {
                 match e.keystroke.key.as_str() {
                     // Enter presses the primary button, unless a field has focus.
                     "enter" if this.player_focus.is_focused(w) => {
-                        if let Some(action) = this.primary_action() {
+                        if let Some(action) = this.primary_action(cx) {
                             this.dispatch(action, w, cx);
                         }
                     }
@@ -678,7 +708,8 @@ impl CampApp {
                     cx.notify();
                 }))
                 .child(icon(Icon::Sparkle, 15.0))
-                .children("Ask".chars().map(|c| div().child(c.to_string()))),
+                // Outlined bundled Plex label, rotated as CSS writing-mode: vertical-rl.
+                .child(gpui::svg().path("icons/ask-label.svg").text_color(style::color(color::INK_SOFT)).w(css(18.0)).h(css(21.516)).flex_none()),
         )
     }
 

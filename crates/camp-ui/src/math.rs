@@ -38,7 +38,10 @@ fn render(source: &str, display: bool) -> Result<Rendered, String> {
         camp_theme::color::INK.g(),
         camp_theme::color::INK.b(),
     );
-    let svg = latex_rust::latex_to_svg(source, &font, &options).map_err(|e| e.to_string())?;
+    // KaTeX's displayMode sets the formula in \displaystyle (full-size
+    // fractions and limits); say so explicitly.
+    let source = if display { format!("\\displaystyle {source}") } else { source.to_owned() };
+    let svg = latex_rust::latex_to_svg(&source, &font, &options).map_err(|e| e.to_string())?;
     let bounds = svg
         .split("viewBox=\"")
         .nth(1)
@@ -51,10 +54,13 @@ fn render(source: &str, display: bool) -> Result<Rendered, String> {
     if bounds.len() != 4 {
         return Err("formula has invalid bounds".into());
     }
+    // latex_rust's em is 12pt (16px); KaTeX sets `.katex` at 1.21em of the
+    // 15.5px article text, 18.755px. Scale the drawing to match.
+    const KATEX: f32 = 1.21 * 15.5 / 16.0;
     let value = (
         Arc::new(Image::from_bytes(ImageFormat::Svg, svg.as_bytes().to_vec())),
-        (bounds[2] * 4.0 / 3.0).max(1.0),
-        (bounds[3] * 4.0 / 3.0).max(1.0),
+        (bounds[2] * 4.0 / 3.0 * KATEX).max(1.0),
+        (bounds[3] * 4.0 / 3.0 * KATEX).max(1.0),
     );
     let mut cache = cache.lock().unwrap();
     if cache.len() >= 256 {

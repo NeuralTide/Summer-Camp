@@ -303,8 +303,10 @@ impl CampApp {
                                 .gap(css(8.0))
                                 .flex_1()
                                 .min_w_0()
-                                .child(div().flex_1().min_w_0().child(lesson.title.clone()))
-                                .child(div().flex_grow().flex_basis(gpui::relative(0.0)).min_w_0().w(css(0.0)).child(lesson.objective.clone()))
+                                // `1fr 1.4fr 120px`: the grid never shrinks a field
+                                // below its padding and border, so neither may these.
+                                .child(div().flex_grow().flex_basis(gpui::relative(0.0)).min_w(css(34.0)).child(lesson.title.clone()))
+                                .child(div().map(|mut d| { d.style().flex_grow = Some(1.4); d }).flex_basis(gpui::relative(0.0)).min_w(css(34.0)).child(lesson.objective.clone()))
                                 .child(kind),
                         )
                         .child(

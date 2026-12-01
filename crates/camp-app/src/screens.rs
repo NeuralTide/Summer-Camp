@@ -76,9 +76,14 @@ impl gpui::Render for CampApp {
             | Page::Lecture => Route::Library,
         };
         // The player covers the whole window, sidebar included, as in the web app.
+        // Drawn outside the shell, so they set body type themselves.
         match self.page {
-            Page::Player => return self.player_screen(cx).into_any_element(),
-            Page::Results => return self.results_screen(cx).into_any_element(),
+            Page::Player => {
+                return camp_ui::text::body().size_full().child(self.player_screen(cx)).into_any_element();
+            }
+            Page::Results => {
+                return camp_ui::text::body().size_full().child(self.results_screen(cx)).into_any_element();
+            }
             _ => {}
         }
         let handler = cx.listener(|this, route: &Route, window, cx| {

@@ -68,7 +68,6 @@ fn choice(id: ElementId, selected: bool, mark: Option<Mark>, locked: bool) -> St
         .id(id)
         .flex()
         .items_center()
-        .gap(css(13.0))
         .w_full()
         .py(css(14.0))
         .px(css(16.0))
@@ -212,7 +211,7 @@ impl CampApp {
                                 .border_color(style::color(key_border))
                                 .child((KEYS[i % KEYS.len()] as char).to_string()),
                         )
-                        .child(text.clone())
+                        .child(div().ml(css(13.0)).child(text.clone()))
                         .children(mark_icon(mark));
                     if !locked {
                         c = c.on_click(self.edit(cx, move |p| p.selected = vec![i]));
@@ -245,11 +244,14 @@ impl CampApp {
                                     b.bg(style::color(color::INK))
                                         .border_color(style::color(color::INK))
                                         .text_color(style::color(color::PAPER))
-                                        .child(icon(Icon::Check, 14.0))
                                 })
-                                .when(!selected, |b| b.border_color(style::color(color::BORDER_SOFT))),
+                                .when(!selected, |b| {
+                                    b.border_color(style::color(color::BORDER_SOFT))
+                                        .text_color(gpui::transparent_black())
+                                })
+                                .child(icon(Icon::Check, 14.0)),
                         )
-                        .child(text.clone())
+                        .child(div().ml(css(13.0)).child(text.clone()))
                         .child(
                             div()
                                 .ml_auto()
@@ -340,7 +342,7 @@ impl CampApp {
                             .py(css(4.0))
                             .px(css(10.0))
                             .mx(css(3.0))
-                            .line_height(gpui::relative(1.5))
+                            .line_height(gpui::relative(2.5))
                             .border_b(css(2.5))
                             .border_color(style::color(line))
                             .rounded_t(css(8.0))
@@ -358,20 +360,14 @@ impl CampApp {
                         }
                         text = text.child(slot);
                     } else if let Some(input) = self.answer_inputs.get(i) {
-                        let line = match mark {
-                            Some(Mark::Correct) => color::CORRECT,
-                            Some(Mark::Wrong) => color::WRONG,
-                            None => color::INK,
-                        };
+                        // The Blank chrome is `.blank-input` itself (fill,
+                        // underline, verdict colour); it inherits the 2.5 line
+                        // height here.
                         text = text.child(
                             div()
                                 .min_w(css(110.0))
                                 .mx(css(3.0))
-                                .line_height(gpui::relative(1.5))
-                                .border_b(css(2.5))
-                                .border_color(style::color(line))
-                                .rounded_t(style::len(radius::SM))
-                                .bg(style::color(color::LOCKED))
+                                .line_height(gpui::relative(2.5))
                                 .child(input.clone()),
                         );
                     }
@@ -514,11 +510,12 @@ impl CampApp {
                         None => (color::PAPER_RAISED, color::BORDER),
                     };
                     let mover = |dir: &'static str, up: bool, disabled: bool| {
-                        let mut b = Button::new(key(format!("{dir}-{i}")), "")
-                            .size(Size::Icon)
-                            .variant(Variant::Ghost)
-                            .icon(if up { Icon::ChevronUp } else { Icon::ChevronDown }, 16.0)
-                            .disabled(disabled);
+                        // `.icon-btn`: the 30px outlined square.
+                        let mut b = camp_ui::button::IconButton::new(
+                            key(format!("{dir}-{i}")),
+                            if up { Icon::ChevronUp } else { Icon::ChevronDown },
+                        )
+                        .disabled(disabled);
                         if !disabled {
                             b = b.on_click(self.edit(cx, move |p| {
                                 let j = if up { i - 1 } else { i + 1 };

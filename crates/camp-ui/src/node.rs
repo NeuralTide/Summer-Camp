@@ -603,6 +603,7 @@ impl RenderOnce for FieldPath {
                             .font_family(font::DISPLAY)
                             .font_weight(W600)
                             .text_size(css(16.0))
+                            .line_height(gpui::relative(1.18))
                             .mt(css(2.0))
                             .child(SharedString::from(unit.title.clone())),
                     ),

@@ -174,6 +174,8 @@ pub struct TextInput {
     marked: Option<Range<usize>>,
     submit_on_enter: bool,
     disabled: bool,
+    /// `.blank-input[data-verdict]`: marked right or wrong after Check.
+    verdict: Option<bool>,
     /// The x a run of Up/Down presses tries to keep.
     goal_x: Option<Pixels>,
     selecting: bool,
@@ -208,6 +210,7 @@ impl TextInput {
             marked: None,
             submit_on_enter: false,
             disabled: false,
+            verdict: None,
             goal_x: None,
             selecting: false,
             undo: Vec::new(),
@@ -257,6 +260,12 @@ impl TextInput {
 
     pub fn set_disabled(&mut self, d: bool, cx: &mut Context<Self>) {
         self.disabled = d;
+        cx.notify();
+    }
+
+    /// Mark a fill-in blank right (`Some(true)`) or wrong after Check.
+    pub fn set_verdict(&mut self, v: Option<bool>, cx: &mut Context<Self>) {
+        self.verdict = v;
         cx.notify();
     }
 
@@ -913,7 +922,18 @@ impl Render for TextInput {
                 .px(css(10.0))
                 .mx(css(3.0))
                 .border_b(css(2.5))
-                .border_color(style::color(color::INK))
+                .border_color(style::color(match self.verdict {
+                    Some(true) => color::CORRECT,
+                    Some(false) => color::WRONG,
+                    None => color::INK,
+                }))
+                .when_some(self.verdict, |d, ok| {
+                    d.text_color(style::color(if ok {
+                        camp_theme::Rgba::rgb(0x51651b)
+                    } else {
+                        camp_theme::Rgba::rgb(0xa1352b)
+                    }))
+                })
                 .bg(style::color(color::LOCKED))
                 .rounded_t(len(radius::SM))
                 .font_family(font::BODY)
