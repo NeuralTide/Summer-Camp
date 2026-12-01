@@ -24,12 +24,23 @@ unset DISPLAY WAYLAND_DISPLAY SWAYSOCK
 sway -c "$run/sway.conf" >"$run/sway.log" 2>&1 & sway=$!
 for _ in $(seq 100); do ls "$run"/wayland-* >/dev/null 2>&1 && break; sleep 0.05; done
 export WAYLAND_DISPLAY=$(basename "$(ls "$run"/wayland-* | grep -v lock | head -1)")
-VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)} METAHARNESS_DIR=$data CAMP_START_PAGE=$page "$bin" >"${out%.png}.log" 2>&1 & app=$!
-sleep "$wait"
-kill -0 $app 2>/dev/null || { echo "app exited:"; cat "${out%.png}.log"; exit 1; }
-# lavapipe occasionally has not presented yet; a black frame means try again.
-for _ in 1 2 3 4 5; do
-  grim "$out"
-  [ "$(magick "$out" -format '%[fx:mean>0.02]' info:)" = 1 ] && break
-  sleep 2
+launch() {
+  VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)} METAHARNESS_DIR=$data CAMP_START_PAGE=$page "$bin" >"${out%.png}.log" 2>&1 &
+  app=$!
+  sleep "$wait"
+  kill -0 $app 2>/dev/null || { echo "app exited:"; cat "${out%.png}.log"; exit 1; }
+}
+# lavapipe occasionally never presents a first frame; a black capture means
+# grab again, and if it stays black, start the app over once.
+for attempt in 1 2; do
+  launch
+  for _ in 1 2 3 4 5; do
+    grim "$out"
+    [ "$(magick "$out" -format '%[fx:mean>0.02]' info:)" = 1 ] && exit 0
+    sleep 2
+  done
+  kill "$app" 2>/dev/null || true
+  wait "$app" 2>/dev/null || true
 done
+echo "still black after relaunch" >&2
+exit 1

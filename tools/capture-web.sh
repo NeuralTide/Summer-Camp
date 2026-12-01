@@ -15,5 +15,5 @@ if [ -z "$data" ]; then cp -r "$root/tools/smoke-data" "$run/data"; data=$run/da
 port=$(( 20000 + RANDOM % 20000 ))
 node "$root/packages/server/dist/bin.js" --dir "$data" --port $port --no-open >"$run/server.log" 2>&1 & server=$!
 for _ in $(seq 100); do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.1; done
-node "$root/tools/web-shot.mjs" "$chrome" "http://127.0.0.1:$port$path" "$out" "${size%x*}" "${size#*x}" "${READY:-.page, .player, .results}" "${wait}00"
+node "$root/tools/web-shot.mjs" "$chrome" "http://127.0.0.1:$port$path" "$out" "${size%x*}" "${size#*x}" "${READY:-.page, .player, .results}" "${wait}00" "${SCRIPT:-}"
 [ -s "$out" ] || { echo "no screenshot"; cat "$run/server.log"; exit 1; }
