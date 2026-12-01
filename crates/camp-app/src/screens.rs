@@ -2,10 +2,8 @@ use crate::{
     app::{Action, CampApp, Page},
     style::{self, css},
 };
-use camp_core::SessionKind;
 use camp_theme::{color, font};
 use camp_ui::{
-    button::Variant,
     card::card,
 
     markdown::markdown,
@@ -60,7 +58,7 @@ impl CampApp {
             Page::Outline(id)=>stack().child(title("Review the outline")).child(paragraph("Edit the unit and lesson titles, objectives, and blueprints below, then save before authoring begins."))
                 .child(self.fields["outline"].clone()).child(row().child(self.button("save-outline","Save outline",Action::SaveOutline(id.clone()),cx)).child(self.button("cancel-outline","Back",Action::Open(id.clone()),cx))).into_any_element(),
             Page::Player=>unreachable!("rendered full-screen"),
-            Page::Results=>self.results(cx).into_any_element(),
+            Page::Results=>unreachable!("rendered full-screen"),
             Page::Sources(id)=>self.sources(id,cx).into_any_element(),
             Page::Lecture=>{let mut page=stack();if let Some(lecture)=&self.lecture{page=page.child(lecture.clone());}page.into_any_element()},
             Page::Widget=>{let mut page=stack().child(title("Interactive lesson")).child(self.button("reset-widget","Reset",Action::ResetWidget,cx));if let Some(widget)=&self.widget{page=page.child(widget.clone());}page.into_any_element()},
@@ -167,60 +165,6 @@ impl CampApp {
             self.button("send-chat", "Send", Action::Chat, cx)
         })
     }
-    fn results(&self, cx: &Context<Self>) -> Div {
-        let Some(result) = &self.completion else {
-            return paragraph("No completed session");
-        };
-        let mut page = stack()
-            .child(title(if result.perfect {
-                "Perfect session!"
-            } else if result.passed {
-                "Session complete"
-            } else {
-                "Keep practising"
-            }))
-            .child(
-                card()
-                    .child(title(format!(
-                        "{:.0}% · {} XP",
-                        result.score * 100.0,
-                        result.xp_awarded
-                    )))
-                    .child(paragraph(format!(
-                        "{} of {} correct · {} knowledge gaps",
-                        result.correct_count, result.total, result.dont_know_count
-                    ))),
-            )
-            .child(paragraph(format!(
-                "Focus next: {}",
-                if result.weak_tags.is_empty() {
-                    "No weak tags in this session".into()
-                } else {
-                    result.weak_tags.join(", ")
-                }
-            )));
-        for note in &result.reflection_notes {
-            page = page.child(card().child(paragraph(note.clone())));
-        }
-        if let Some(id) = &self.last_course {
-            page = page.child(
-                row()
-                    .child(self.button(
-                        "back-course",
-                        "Back to course",
-                        Action::Open(id.clone()),
-                        cx,
-                    ))
-                    .child(self.button(
-                        "practise-again",
-                        "Practise",
-                        Action::Start(id.clone(), None, SessionKind::Practice),
-                        cx,
-                    )),
-            );
-        }
-        page
-    }
     pub fn sourced_notes(
         &self,
         id: &str,
@@ -250,7 +194,7 @@ impl CampApp {
                         Action::SourceClaim(id.into(), citation.claim_id.clone()),
                         cx,
                     )
-                    .variant(Variant::Ghost),
+                    .variant(camp_ui::button::Variant::Ghost),
                 );
             }
             panel = panel.child(content);
@@ -377,8 +321,10 @@ impl gpui::Render for CampApp {
             | Page::Lecture => Route::Library,
         };
         // The player covers the whole window, sidebar included, as in the web app.
-        if self.page == Page::Player {
-            return self.player_screen(cx).into_any_element();
+        match self.page {
+            Page::Player => return self.player_screen(cx).into_any_element(),
+            Page::Results => return self.results_screen(cx).into_any_element(),
+            _ => {}
         }
         let handler = cx.listener(|this, route: &Route, window, cx| {
             this.dispatch(Action::Nav(*route), window, cx)

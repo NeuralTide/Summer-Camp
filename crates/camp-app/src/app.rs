@@ -175,6 +175,8 @@ pub struct CampApp {
     pub quiz_setup: Option<crate::course::QuizSetup>,
     pub archiving: Option<crate::course::Archiving>,
     pub chat_open: bool,
+    /// When the results confetti started.
+    pub confetti_at: Option<std::time::Instant>,
     pub reporting: bool,
     pub report_result: Option<std::result::Result<String, String>>,
     pub sfx: Sfx,
@@ -381,6 +383,7 @@ impl CampApp {
             quiz_setup: None,
             archiving: None,
             chat_open: false,
+            confetti_at: None,
             reporting: false,
             report_result: None,
             sfx: Sfx::new(),
@@ -397,6 +400,27 @@ impl CampApp {
             Some((w, n)) => (w.to_owned(), n.parse().unwrap_or(0)),
             None => (want, 0),
         };
+        if want == "results" || want == "quiz-results" {
+            let quiz = want == "quiz-results";
+            self.completion = Some(Completion {
+                score: 0.8,
+                perfect: false,
+                xp_awarded: 12,
+                crown_earned: !quiz,
+                correct_count: 4,
+                total: 5,
+                passed: true,
+                kind: if quiz { SessionKind::Quiz } else { SessionKind::Lesson },
+                dont_know_count: 1,
+                weak_tags: if quiz { vec!["orbits".into()] } else { vec![] },
+                reflection_notes: if quiz { vec!["Unsure about tides.".into()] } else { vec![] },
+            });
+            self.page = Page::Results;
+            if !quiz {
+                self.celebrate(cx);
+            }
+            return;
+        }
         if want != "lesson" && want != "exercise" {
             return;
         }
@@ -803,8 +827,12 @@ impl CampApp {
                     } else {
                         Cue::LessonComplete
                     });
+                    let party = complete.passed && complete.kind != SessionKind::Quiz;
                     self.completion = Some(complete);
                     self.page = Page::Results;
+                    if party {
+                        self.celebrate(cx);
+                    }
                 }
             }
             Action::Chat => self.chat(cx)?,

@@ -205,7 +205,7 @@ pub fn xp_stat(xp: u32) -> Div {
 
 /// `.tile-stat`: the results screen's three tiles.
 pub fn tile_stat(
-    which: Icon,
+    which: Option<Icon>,
     caption: impl Into<SharedString>,
     value: impl Into<SharedString>,
     accent: Option<Rgba>,
@@ -229,7 +229,7 @@ pub fn tile_stat(
                 .font_family(font::MONO)
                 .text_size(css(10.0))
                 .text_color(style::color(accent.unwrap_or(color::INK_FAINT)))
-                .child(icon(which, 13.0))
+                .children(which.map(|w| icon(w, 13.0)))
                 .child(Tracked::upper(caption, 0.08)),
         )
         .child(

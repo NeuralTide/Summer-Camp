@@ -10,6 +10,7 @@ mod lecture;
 mod library;
 mod player;
 mod profile;
+mod results;
 mod screens;
 mod settings;
 mod transfer;
