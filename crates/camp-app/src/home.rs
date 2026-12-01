@@ -191,7 +191,9 @@ impl CampApp {
                 .px(css(16.0))
                 .pb(css(12.0))
                 .children(self.messages.iter().map(|(role, text)| chat_bubble(role != "You", text)));
-            if self.busy {
+            if !self.live_reply.is_empty() && self.busy && !self.reply_to_lesson {
+                feed = feed.child(crate::build::chat_bubble(true, &self.live_reply));
+            } else if self.busy && !self.reply_to_lesson {
                 feed = feed.child(
                     div().flex().justify_start().child(
                         Plank::default()

@@ -82,6 +82,8 @@ pub enum Action {
 #[derive(Clone)]
 pub enum Background {
     Reply(std::result::Result<String, String>),
+    /// A piece of the tutor's reply as it is written.
+    Delta(String),
     Report(std::result::Result<String, String>),
     Drivers(Vec<camp_harness::DriverStatus>),
     VoiceConfig(std::result::Result<Box<camp_voice::VoiceConfig>, String>),
@@ -183,6 +185,10 @@ pub struct CampApp {
     pub lesson_messages: Vec<(String, String)>,
     /// Which thread the pending tutor reply belongs to.
     pub reply_to_lesson: bool,
+    /// The tutor's reply so far, shown while it is written.
+    pub live_reply: String,
+    /// Focus for the player's Enter/Escape keys when no field has it.
+    pub player_focus: gpui::FocusHandle,
     /// When the results confetti started.
     pub confetti_at: Option<std::time::Instant>,
     pub reporting: bool,
@@ -410,6 +416,8 @@ impl CampApp {
             viewer_text: None,
             lesson_messages: vec![],
             reply_to_lesson: false,
+            live_reply: String::new(),
+            player_focus: cx.focus_handle(),
             confetti_at: None,
             reporting: false,
             report_result: None,
@@ -560,8 +568,10 @@ impl CampApp {
         while let Ok(event) = self.rx.try_recv() {
             changed = true;
             match event {
+                Background::Delta(piece) => self.live_reply.push_str(&piece),
                 Background::Reply(result) => {
                     self.busy = false;
+                    self.live_reply.clear();
                     self.chat_cancel = None;
                     match result {
                         Ok(text) => self.accept_reply(text, cx),
@@ -651,6 +661,13 @@ impl CampApp {
     pub fn dispatch(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
         self.error = None;
         self.notice = None;
+        let was_playing = self.page == Page::Player;
+        // After a step moves on, Enter should press the next button rather
+        // than land in whichever answer field had focus.
+        let refocus = matches!(
+            action,
+            Action::Check | Action::Next | Action::NotesDone | Action::DontKnow | Action::Start(..) | Action::Quiz(..)
+        );
         if let Err(e) = self.act(action, window, cx) {
             self.error = Some(e.to_string());
             self.sfx.play(Cue::Error);
@@ -658,6 +675,9 @@ impl CampApp {
         self.refresh();
         self.ensure_outline(cx);
         self.ensure_provenance();
+        if self.page == Page::Player && (refocus || !was_playing) {
+            self.player_focus.focus(window);
+        }
         cx.notify();
     }
     fn act(&mut self, action: Action, _window: &mut Window, cx: &mut Context<Self>) -> Result<()> {
@@ -1021,8 +1041,13 @@ impl CampApp {
         self.chat_cancel = Some(cancel.clone());
         self.busy = true;
         let tx = self.tx.clone();
+        self.live_reply.clear();
+        let deltas = self.tx.clone();
+        let on_text: camp_engine::authoring::TextSink = Arc::new(move |piece: &str| {
+            let _ = deltas.send(Background::Delta(piece.to_owned()));
+        });
         self.runtime.spawn(async move {
-            let result = crate::voice::reply(engine, prompt, system, cancel).await;
+            let result = crate::voice::reply(engine, prompt, system, cancel, Some(on_text)).await;
             let _ = tx.send(Background::Reply(result));
         });
         Ok(())

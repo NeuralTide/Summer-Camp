@@ -196,6 +196,22 @@ use camp_ui::{
 use gpui::{Div, div, prelude::*};
 
 impl CampApp {
+    /// What the player's primary button does now, if it is enabled.
+    pub fn primary_action(&self) -> Option<Action> {
+        let p = self.playing.as_ref()?;
+        if self.busy {
+            return None;
+        }
+        match (p.index, &p.feedback) {
+            (None, _) => Some(Action::NotesDone),
+            (Some(_), Some(_)) => Some(Action::Next),
+            (Some(i), None) => {
+                let flashcard = matches!(p.session.exercises[i].kind, PlayableKind::Flashcard { .. });
+                (!flashcard || p.rating.is_some()).then_some(Action::Check)
+            }
+        }
+    }
+
     /// Report-a-problem dialog over the player.
     fn report_dialog(&self, course_id: &str, lesson_id: &str, title: &str, cx: &Context<Self>) -> Modal {
         let busy = self.busy;
@@ -574,6 +590,28 @@ impl CampApp {
             );
 
         let mut screen = div()
+            .track_focus(&self.player_focus)
+            .on_key_down(cx.listener(|this, e: &gpui::KeyDownEvent, w, cx| {
+                match e.keystroke.key.as_str() {
+                    // Enter presses the primary button, unless a field has focus.
+                    "enter" if this.player_focus.is_focused(w) => {
+                        if let Some(action) = this.primary_action() {
+                            this.dispatch(action, w, cx);
+                        }
+                    }
+                    "escape" => {
+                        if this.reporting && !this.busy {
+                            this.reporting = false;
+                        } else if this.viewer.is_some() {
+                            this.viewer = None;
+                        } else if this.chat_open {
+                            this.chat_open = false;
+                        }
+                        cx.notify();
+                    }
+                    _ => {}
+                }
+            }))
             .relative()
             .size_full()
             .flex()
@@ -666,7 +704,9 @@ impl CampApp {
                 .iter()
                 .map(|(role, text)| crate::build::chat_bubble(role != "You", text)),
         );
-        if thinking {
+        if !self.live_reply.is_empty() && thinking {
+            feed = feed.child(crate::build::chat_bubble(true, &self.live_reply));
+        } else if thinking {
             feed = feed.child(
                 div().flex().child(
                     Plank::default()

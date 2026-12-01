@@ -33,6 +33,9 @@ impl RunOverrides {
     }
 }
 
+/// Receives each piece of an agent's reply text as it arrives.
+pub type TextSink = Arc<dyn Fn(&str) + Send + Sync>;
+
 #[derive(Clone, Serialize)]
 pub struct Job {
     pub id: String,
@@ -430,6 +433,18 @@ impl Engine {
         system: Option<String>,
         cancel: CancellationToken,
     ) -> Result<String> {
+        self.reply_streaming(prompt, system, cancel, None).await
+    }
+
+    /// [`Self::reply`], calling `on_text` with each piece of reply text as the
+    /// agent writes it, so the learner sees the answer forming.
+    pub async fn reply_streaming(
+        &self,
+        prompt: String,
+        system: Option<String>,
+        cancel: CancellationToken,
+        on_text: Option<TextSink>,
+    ) -> Result<String> {
         let config = self.store.config();
         let (driver, _) = DriverRegistry::new(&config.custom_command)
             .resolve(&config.driver, false)
@@ -443,6 +458,13 @@ impl Engine {
                 effort: config.effort,
                 timeout: Some(Duration::from_secs(180)),
                 cancel: Some(cancel),
+                on_event: on_text.map(|f| {
+                    Arc::new(move |e: &HarnessEvent| {
+                        if let HarnessEvent::Text { text } = e {
+                            f(text)
+                        }
+                    }) as camp_harness::EventSink
+                }),
                 ..Default::default()
             })
             .await;

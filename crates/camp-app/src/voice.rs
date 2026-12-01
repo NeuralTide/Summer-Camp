@@ -45,6 +45,7 @@ pub async fn reply(
     prompt: String,
     system: Option<String>,
     cancel: CancellationToken,
+    on_text: Option<camp_engine::authoring::TextSink>,
 ) -> Result<String, String> {
     let config = config()?;
     if let Some(endpoint) = config.llm {
@@ -54,19 +55,30 @@ pub async fn reply(
             messages.push(ChatMessage::system(system));
         }
         messages.push(ChatMessage::user(prompt));
-        let result = camp_voice::llm::collect(llm.chat(
+        let mut stream = llm.chat(
             ChatRequest {
                 messages,
                 ..Default::default()
             },
             cancel,
-        ))
-        .await
-        .map_err(|e| e.to_string())?;
-        Ok(result.text)
+        );
+        let mut text = String::new();
+        while let Some(event) = stream.next().await {
+            match event.map_err(|e| e.to_string())? {
+                LlmEvent::Text(piece) => {
+                    if let Some(f) = &on_text {
+                        f(&piece);
+                    }
+                    text.push_str(&piece);
+                }
+                LlmEvent::Done(_) => break,
+                _ => {}
+            }
+        }
+        Ok(text)
     } else {
         engine
-            .reply(prompt, system, cancel)
+            .reply_streaming(prompt, system, cancel, on_text)
             .await
             .map_err(|e| e.to_string())
     }
