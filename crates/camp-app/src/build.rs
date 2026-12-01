@@ -80,6 +80,38 @@ pub struct Interview {
     pub verb: usize,
     /// Bumped per wait so a stale rotation task stops itself.
     pub wait: u64,
+    pub drift: Drift,
+}
+
+/// `.suggestions__track`'s marquee: one copy of the list every 48s, from
+/// `translateX(-50%)` to 0, paused under the pointer. GPUI has no percentage
+/// transforms, so the track measures itself each frame and the offset is
+/// taken from the last width.
+#[derive(Default)]
+pub struct Drift {
+    elapsed: std::cell::Cell<Duration>,
+    last: std::rc::Rc<std::cell::Cell<Option<std::time::Instant>>>,
+    hovered: std::rc::Rc<std::cell::Cell<bool>>,
+    width: std::rc::Rc<std::cell::Cell<f32>>,
+}
+
+impl Drift {
+    const PERIOD: Duration = Duration::from_secs(48);
+
+    /// The track's left offset now, in pixels.
+    fn offset(&self) -> f32 {
+        let now = std::time::Instant::now();
+        // A long gap means the row was off screen; the web remounts it and
+        // starts over, which is also what a pause this long should look like.
+        match self.last.get() {
+            Some(last) if now - last > Duration::from_secs(1) => self.elapsed.set(Duration::ZERO),
+            Some(last) if !self.hovered.get() => self.elapsed.set(self.elapsed.get() + (now - last)),
+            _ => {}
+        }
+        self.last.set(Some(now));
+        let phase = (self.elapsed.get().as_secs_f32() / Self::PERIOD.as_secs_f32()).fract();
+        -self.width.get() / 2.0 * (1.0 - phase)
+    }
 }
 
 impl Interview {
@@ -619,8 +651,32 @@ impl CampApp {
         let mut create = div().flex().flex_col().items_center().w_full();
 
         if !started {
-            let mut pills = div().flex().gap(css(10.0)).pt(css(5.0)).px(css(2.0)).pb(css(8.0));
-            for (n, (badge, title, accent)) in SUGGESTIONS.iter().enumerate() {
+            let offset = i.drift.offset();
+            let (width, hovered) = (i.drift.width.clone(), i.drift.hovered.clone());
+            let mut pills = div()
+                .relative()
+                .left(gpui::px(offset))
+                .flex()
+                .flex_none()
+                .gap(css(10.0))
+                .pt(css(5.0))
+                .px(css(2.0))
+                .pb(css(8.0))
+                .child(
+                    gpui::canvas(
+                        move |bounds, window, _| {
+                            width.set(f32::from(bounds.size.width));
+                            if !hovered.get() {
+                                window.request_animation_frame();
+                            }
+                        },
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .size_full(),
+                );
+            // Twice, so at -50% the second copy sits where the first began.
+            for (n, (badge, title, accent)) in SUGGESTIONS.iter().chain(SUGGESTIONS.iter()).enumerate() {
                 let title = title.to_string();
                 pills = pills.child(
                     suggestion_pill(Rgba::rgb(*accent), *badge, title.clone())
@@ -652,6 +708,17 @@ impl CampApp {
                     // `.suggestions`: clipped to the column, both edges faded
                     // over 36px (the web mask-image).
                     div()
+                        .id("suggestions")
+                        .on_hover({
+                            let (hovered, last) = (i.drift.hovered.clone(), i.drift.last.clone());
+                            move |h, window, _| {
+                                hovered.set(*h);
+                                // Resume from here, not from when the clock last ran.
+                                last.set(Some(std::time::Instant::now()));
+                                window.refresh();
+                            }
+                        })
+                        .flex()
                         .relative()
                         .w_full()
                         .overflow_hidden()

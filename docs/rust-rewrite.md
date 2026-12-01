@@ -302,7 +302,7 @@ All optional; each platform ships unsigned when its secrets are absent.
   hints use a bare `<code>`, which Chrome sets in the system `monospace`
   (a different face per OS, and taller line boxes) where native uses Plex
   Mono.
-- Animations are mostly absent: the drifting suggestion row, the tray
+- Animations are mostly absent (the suggestion row drifts): the tray
   slide, button lift on hover, the course head fading on scroll, unit signs
   sticking while scrolling.
 - The source viewer shows the archive's text with the quote marked, not
