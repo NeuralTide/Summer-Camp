@@ -467,6 +467,54 @@ fn seed(source: &str) -> u64 {
     h.finish()
 }
 
+/// Text a reader would see, as `textContent` gives it.
+fn plain_text(block: &Block) -> String {
+    let inlines = |i: &[Inline]| {
+        i.iter()
+            .map(|x| match x {
+                Inline::Text(t, _) => t.as_str(),
+                Inline::Math(t, _) => t.as_str(),
+            })
+            .collect::<String>()
+    };
+    match block {
+        Block::Paragraph(i) | Block::Heading(_, i) => inlines(i),
+        Block::Code(c) => c.clone(),
+        Block::Quote(b) => b.iter().map(plain_text).collect::<Vec<_>>().join(" "),
+        Block::List { items, .. } => items
+            .iter()
+            .flat_map(|item| item.iter().map(plain_text))
+            .collect::<Vec<_>>()
+            .join(" "),
+        Block::Table { .. } | Block::Rule => String::new(),
+    }
+}
+
+/// [`markdown`], with each top-level paragraph and blockquote handed to
+/// `decorate` with its plain text, so a caller can mark and link it (the
+/// lesson notes' source provenance).
+pub fn markdown_with(
+    source: &str,
+    decorate: impl Fn(usize, &str, gpui::AnyElement) -> gpui::AnyElement,
+) -> Div {
+    let blocks = parse(source);
+    let mut ids = 0usize;
+    let seed = seed(source);
+    let mut column = div().flex().flex_col().w_full();
+    let mut previous_bottom: Option<f32> = None;
+    for (i, block) in blocks.iter().enumerate() {
+        let (top, bottom) = margins(block, false);
+        let gap = previous_bottom.map_or(0.0, |b| b.max(top));
+        let mut el = render_block(block, ARTICLE, seed, &mut ids);
+        if matches!(block, Block::Paragraph(_) | Block::Quote(_)) {
+            el = decorate(i, &plain_text(block), el);
+        }
+        column = column.child(div().w_full().mt(css(gap)).child(el));
+        previous_bottom = Some(bottom);
+    }
+    column.text_color(style::color(color::INK)).min_w_0()
+}
+
 fn blocks_column(blocks: &[Block], ink: Ink, seed: u64, ids: &mut usize) -> Div {
     let mut column = div().flex().flex_col().w_full();
     let mut previous_bottom: Option<f32> = None;

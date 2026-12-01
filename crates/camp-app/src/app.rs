@@ -64,7 +64,6 @@ pub enum Action {
     ImportLesson(String, String),
     SaveSettings,
     DiscoverVoice,
-    BackToPlayer,
     NotesDone,
     Check,
     DontKnow,
@@ -173,6 +172,11 @@ pub struct CampApp {
     pub archiving: Option<crate::course::Archiving>,
     pub chat_open: bool,
     pub outline: Option<crate::outline::OutlineDraft>,
+    /// The playing lesson's paragraph sources, keyed by lesson id.
+    pub provenance: Option<(String, camp_engine::provenance::LessonProvenance)>,
+    /// The source open beside the lesson, and its archived text.
+    pub viewer: Option<camp_engine::provenance::BlockSource>,
+    pub viewer_text: Option<String>,
     /// When the results confetti started.
     pub confetti_at: Option<std::time::Instant>,
     pub reporting: bool,
@@ -186,6 +190,7 @@ fn start_page(courses: &[camp_core::store::CourseSummary]) -> Page {
     let route = match std::env::var("CAMP_START_PAGE").as_deref() {
         Ok("course") if !courses.is_empty() => return Page::Course(courses[0].id.clone()),
         Ok(other) if other.starts_with("course:") => return Page::Course(other[7..].to_owned()),
+        Ok(other) if other.starts_with("sources:") => return Page::Sources(other[8..].to_owned()),
         Ok("library") => Route::Library,
         Ok("build") => Route::Build,
         Ok("transfer") => Route::Transfer,
@@ -391,6 +396,9 @@ impl CampApp {
             archiving: None,
             chat_open: false,
             outline: None,
+            provenance: None,
+            viewer: None,
+            viewer_text: None,
             confetti_at: None,
             reporting: false,
             report_result: None,
@@ -398,6 +406,7 @@ impl CampApp {
         };
         app.smoke_start(cx);
         app.ensure_outline(cx);
+        app.ensure_provenance();
         app
     }
     /// `CAMP_START_PAGE=lesson` / `exercise` opens the first written lesson
@@ -427,6 +436,26 @@ impl CampApp {
             self.page = Page::Results;
             if !quiz {
                 self.celebrate(cx);
+            }
+            return;
+        }
+        if want == "provenance" {
+            // The source-check fixture, saved into this (smoke-test) data dir,
+            // with its lesson open and its first cited source in the viewer.
+            let Some(engine) = self.engine.clone() else { return };
+            let Ok((course, archive)) = camp_engine::fixture::provenance_fixture() else { return };
+            let Ok(course) = engine.store.save_course(course) else { return };
+            let _ = engine.store.save_archives(&course.id, vec![archive]);
+            let lesson = course.units[0].lessons[0].id.clone();
+            let Ok(session) = engine.start_session(&course.id, Some(&lesson), SessionKind::Lesson, None) else {
+                return;
+            };
+            self.playing = Some(Playing::new(session));
+            self.page = Page::Player;
+            self.ensure_provenance();
+            let first = self.provenance.as_ref().and_then(|(_, p)| p.blocks.values().next().cloned());
+            if let Some(hit) = first {
+                self.open_source(hit);
             }
             return;
         }
@@ -606,6 +635,7 @@ impl CampApp {
         }
         self.refresh();
         self.ensure_outline(cx);
+        self.ensure_provenance();
         cx.notify();
     }
     fn act(&mut self, action: Action, _window: &mut Window, cx: &mut Context<Self>) -> Result<()> {
@@ -780,7 +810,6 @@ impl CampApp {
                     let _ = tx.send(Background::VoiceConfig(result.map(Box::new)));
                 });
             }
-            Action::BackToPlayer => self.page = Page::Player,
             Action::NotesDone => self.prepare_exercise(0, cx),
             Action::Check => {
                 let answer = self.collect_answer(cx)?;

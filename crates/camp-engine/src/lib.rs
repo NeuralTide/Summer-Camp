@@ -10,6 +10,7 @@ pub mod interview;
 pub mod mcp;
 pub mod portable;
 pub mod prompts;
+pub mod provenance;
 pub mod sessions;
 pub mod standalone;
 mod study;

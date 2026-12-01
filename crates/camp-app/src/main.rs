@@ -15,6 +15,8 @@ mod profile;
 mod results;
 mod screens;
 mod settings;
+mod sourced;
+mod sources;
 mod transfer;
 mod style;
 mod voice;

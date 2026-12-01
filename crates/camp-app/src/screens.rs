@@ -1,8 +1,8 @@
 use crate::{
     app::{Action, CampApp, Page},
-    style::{self, css},
+    style::css,
 };
-use camp_theme::{color, font};
+use camp_theme::font;
 use camp_ui::{
     card::card,
 
@@ -41,6 +41,8 @@ impl CampApp {
             Page::Nav(Route::Build) => return self.build_screen(cx).into_any_element(),
             Page::Course(id) => return self.course_screen(id, cx).into_any_element(),
             Page::Nav(Route::Home) => return self.home(cx).into_any_element(),
+            Page::Sources(id) => return self.sources(id, cx).into_any_element(),
+            Page::SourceClaim(id, claim) => return self.source_claim(id, claim, cx).into_any_element(),
             _ => {}
         }
         camp_ui::shell::page(Some(900.0), false)
@@ -58,10 +60,10 @@ impl CampApp {
             Page::Course(_)=>unreachable!("handled in screen()"),
             Page::Player=>unreachable!("rendered full-screen"),
             Page::Results=>unreachable!("rendered full-screen"),
-            Page::Sources(id)=>self.sources(id,cx).into_any_element(),
+            Page::Sources(_)=>unreachable!("handled in screen()"),
             Page::Lecture=>{let mut page=stack();if let Some(lecture)=&self.lecture{page=page.child(lecture.clone());}page.into_any_element()},
             Page::Widget=>{let mut page=stack().child(title("Interactive lesson")).child(self.button("reset-widget","Reset",Action::ResetWidget,cx));if let Some(widget)=&self.widget{page=page.child(widget.clone());}page.into_any_element()},
-            Page::SourceClaim(id,claim)=>self.source_claim(id,claim,cx).into_any_element(),
+            Page::SourceClaim(..)=>unreachable!("handled in screen()"),
         }
     }
     pub fn chat_panel(&self, cx: &Context<Self>) -> Div {
@@ -94,147 +96,6 @@ impl CampApp {
         } else {
             self.button("send-chat", "Send", Action::Chat, cx)
         })
-    }
-    pub fn sourced_notes(
-        &self,
-        id: &str,
-        lesson_id: Option<&str>,
-        notes: &str,
-        cx: &Context<Self>,
-    ) -> Div {
-        let course = self.engine.as_ref().and_then(|e| e.course(id).ok());
-        let lesson = course
-            .as_ref()
-            .and_then(|c| lesson_id.and_then(|id| c.find_lesson(id).map(|(_, l)| l)));
-        let mut panel = card();
-        for (i, block) in notes.split("\n\n").enumerate() {
-            let prose = camp_core::prose_blocks(block);
-            let keys: Vec<_> = prose.iter().map(|p| camp_core::provenance_key(p)).collect();
-            let citations: Vec<_> = lesson
-                .into_iter()
-                .flat_map(|l| &l.citations)
-                .filter(|citation| keys.contains(&citation.block))
-                .collect();
-            let mut content = div().mt(css(10.0)).child(markdown(block));
-            for (j, citation) in citations.iter().enumerate() {
-                content = content.child(
-                    self.button(
-                        format!("cite-{i}-{j}"),
-                        format!("Source · {:?}", citation.support),
-                        Action::SourceClaim(id.into(), citation.claim_id.clone()),
-                        cx,
-                    )
-                    .variant(camp_ui::button::Variant::Ghost),
-                );
-            }
-            panel = panel.child(content);
-        }
-        panel
-    }
-    fn source_claim(&self, id: &str, claim_id: &str, cx: &Context<Self>) -> Div {
-        let Some(engine) = &self.engine else {
-            return paragraph("Store unavailable");
-        };
-        let Ok(course) = engine.course(id) else {
-            return paragraph("Course missing");
-        };
-        let Some(claim) = course.claims.iter().find(|c| c.id == claim_id) else {
-            return paragraph("Claim no longer exists");
-        };
-        let mut page = stack()
-            .child(title("Check this claim"))
-            .child(self.button(
-                "back-source-claim",
-                "Back to lesson",
-                Action::BackToPlayer,
-                cx,
-            ))
-            .child(
-                card()
-                    .child(paragraph(claim.text.clone()))
-                    .child(paragraph(format!("Source: {}", claim.source_url))),
-            );
-        if let Some(archive) = engine
-            .store
-            .get_archives(id)
-            .into_iter()
-            .find(|a| a.ok && a.url == claim.source_url)
-            && let Some(hit) = camp_core::locate_quote(&archive.text, &claim.quote, None) {
-                let mut start = hit.start.saturating_sub(600);
-                while !archive.text.is_char_boundary(start) {
-                    start += 1;
-                }
-                let mut end = (hit.end + 600).min(archive.text.len());
-                while !archive.text.is_char_boundary(end) {
-                    end -= 1;
-                }
-                page = page.child(
-                    card()
-                        .child(title(archive.title))
-                        .child(paragraph(archive.text[start..hit.start].to_owned()))
-                        .child(
-                            paragraph(archive.text[hit.start..hit.end].to_owned())
-                                .bg(style::color(color::SUN))
-                                .p(css(8.0)),
-                        )
-                        .child(paragraph(archive.text[hit.end..end].to_owned())),
-                );
-            }
-        page
-    }
-    fn sources(&self, id: &str, cx: &Context<Self>) -> Div {
-        let Some(engine) = &self.engine else {
-            return paragraph("Store unavailable");
-        };
-        let course = match engine.course(id) {
-            Ok(c) => c,
-            Err(e) => return paragraph(e.to_string()),
-        };
-        let mut page = stack()
-            .child(title("Sources & provenance"))
-            .child(self.button(
-                "back-sources",
-                "Back to course",
-                Action::Open(id.into()),
-                cx,
-            ))
-            .child(markdown(&course.research_notes));
-        if course.claims.is_empty() {
-            page=page.child(paragraph("This course has no verified source claims. Treat its content as unverified AI-generated material."));
-        }
-        for claim in &course.claims {
-            page = page.child(
-                card()
-                    .child(paragraph(format!("{} · {}", claim.id, claim.text)))
-                    .child(paragraph(format!("“{}”", claim.quote)))
-                    .child(paragraph(claim.source_url.clone())),
-            );
-        }
-        for archive in engine.store.get_archives(id) {
-            let mut panel = card().child(title(archive.title.clone()));
-            let url = archive.url.clone();
-            panel = panel.child(
-                div()
-                    .id(gpui::SharedString::from(format!("url-{}", archive.id)))
-                    .cursor_pointer()
-                    .text_color(style::color(color::OLIVE))
-                    .on_click(move |_, _, cx| cx.open_url(&url))
-                    .child(archive.url),
-            );
-            if archive.ok {
-                panel = panel.child(paragraph(
-                    archive.text.chars().take(16000).collect::<String>(),
-                ));
-            } else {
-                panel = panel.child(paragraph(
-                    archive
-                        .failure
-                        .unwrap_or_else(|| "Archive unavailable".into()),
-                ));
-            }
-            page = page.child(panel);
-        }
-        page
     }
 }
 impl gpui::Render for CampApp {

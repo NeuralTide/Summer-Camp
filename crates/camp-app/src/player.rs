@@ -408,7 +408,7 @@ impl CampApp {
                             .mb(css(18.0))
                             .child(s.lesson_title.clone()),
                     )
-                    .child(self.sourced_notes(&s.course_id, s.lesson_id.as_deref(), &s.notes, cx));
+                    .child(self.lesson_notes(&s.notes, cx));
             }
             Some(index) => {
                 let ex = &s.exercises[index];
@@ -591,7 +591,16 @@ impl CampApp {
         {
             screen = screen.child(self.report_dialog(&s.course_id, lesson, &s.lesson_title, cx));
         }
-        screen
+        // An open source takes the left half; the lesson keeps the rest.
+        match self.source_viewer(cx) {
+            Some(viewer) => div()
+                .flex()
+                .size_full()
+                .bg(style::color(color::PAPER))
+                .child(viewer)
+                .child(div().flex_1().min_w_0().h_full().child(screen)),
+            None => screen,
+        }
     }
 }
 
