@@ -105,6 +105,7 @@ impl CampApp {
                     .font_family(font::DISPLAY)
                     .font_weight(gpui::FontWeight::SEMIBOLD)
                     .text_size(css(19.0))
+                    .line_height(gpui::relative(1.18))
                     .child("Your learning"),
             )
             .child(

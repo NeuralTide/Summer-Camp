@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Summer Camp app icon. Source of truth for every raster in this folder;
+  regenerate them with packaging/icons/render.sh after editing.
+  Palette from crates/camp-theme/src/lib.rs: cream #fff4dc, olive #769826,
+  lime #a1cb35, sun #ffde4e, ember #ff9d4d, ink #272622.
+  The plate sits on the 824/1024 grid macOS expects, so the same art works
+  on every platform.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="plate">
+      <rect x="100" y="100" width="824" height="824" rx="184"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#plate)">
+    <rect x="100" y="100" width="824" height="824" fill="#fff4dc"/>
+    <!-- sun -->
+    <circle cx="676" cy="356" r="132" fill="#ffde4e"/>
+    <!-- far hill and near ground -->
+    <path d="M100 690 C 260 600, 420 610, 560 660 S 820 700, 924 640 L 924 924 L 100 924 Z" fill="#a1cb35"/>
+    <path d="M100 790 C 300 750, 640 760, 924 800 L 924 924 L 100 924 Z" fill="#769826"/>
+    <!-- tent -->
+    <path d="M512 300 L 760 790 L 264 790 Z" fill="#ff9d4d" stroke="#272622" stroke-width="28" stroke-linejoin="round"/>
+    <path d="M512 470 L 600 790 L 424 790 Z" fill="#272622"/>
+    <!-- pole tip -->
+    <path d="M512 300 L 512 236" stroke="#272622" stroke-width="28" stroke-linecap="round"/>
+  </g>
+</svg>

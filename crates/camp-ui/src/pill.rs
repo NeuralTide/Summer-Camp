@@ -30,16 +30,26 @@ pub fn status_pill(status: Status, text: impl Into<SharedString>) -> Div {
         Status::Ready => (color::CORRECT_SOFT, Rgba::rgb(0x51651b)),
         Status::Failed => (color::WRONG_SOFT, Rgba::rgb(0xa1352b)),
     };
+    let text: SharedString = text.into();
     div()
         .flex()
-        .flex_none()
+        .flex_shrink()
+        .min_w_0()
         .items_center()
         .py(css(4.0))
         .px(css(10.0))
         .rounded(len(radius::PILL))
         .bg(style::color(bg))
         .text_color(style::color(fg))
-        .child(label(text, 10.5, W600, 0.04))
+        // Word by word, so a narrow table cell wraps the pill as CSS does.
+        .flex_wrap()
+        .gap_x(css(10.5 * 0.3))
+        .children(
+            text
+                .split_whitespace()
+                .map(|w| label(w.to_owned(), 10.5, W600, 0.04))
+                .collect::<Vec<_>>(),
+        )
 }
 
 /// `.chip[data-selected]` / `[data-verdict]`.

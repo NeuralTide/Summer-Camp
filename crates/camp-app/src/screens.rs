@@ -60,7 +60,8 @@ impl CampApp {
     }
 }
 impl gpui::Render for CampApp {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.viewport = window.viewport_size();
         // The web sidebar lights Home inside a course because its Home led to
         // the last course. Here Home is the tutor chat, so Courses is the
         // parent of a course page.

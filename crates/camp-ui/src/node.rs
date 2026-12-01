@@ -550,6 +550,7 @@ impl FieldPath {
                         .font_family(font::DISPLAY)
                         .font_weight(W600)
                         .text_size(css(17.0))
+                        .line_height(gpui::relative(1.18))
                         .child(node.title.clone()),
                 )
                 .child(

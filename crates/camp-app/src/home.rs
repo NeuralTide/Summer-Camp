@@ -93,12 +93,13 @@ impl CampApp {
         let send = if self.busy {
             Button::new("home-stop", "■")
                 .variant(Variant::Primary)
-                .size(Size::Round)
+                .size(Size::RoundSm)
                 .on_click(cx.listener(|this, _, w, cx| this.dispatch(Action::StopChat, w, cx)))
         } else {
             Button::new("home-send", "↑")
                 .variant(Variant::Primary)
-                .size(Size::Round)
+                .size(Size::RoundSm)
+                .disabled(self.field("chat", cx).trim().is_empty())
                 .on_click(cx.listener(|this, _, w, cx| this.dispatch(Action::Chat, w, cx)))
         };
         Plank::default()
@@ -144,6 +145,7 @@ impl CampApp {
                         .text_size(css(26.0))
                         .mt(css(4.0))
                         .mb(css(8.0))
+                        .line_height(gpui::relative(1.18))
                         .child("What are we learning today?"),
                 )
                 .child(

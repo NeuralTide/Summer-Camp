@@ -187,6 +187,8 @@ pub struct CampApp {
     pub reply_to_lesson: bool,
     /// The tutor's reply so far, shown while it is written.
     pub live_reply: String,
+    /// The window's size at the last render, for layouts that depend on it.
+    pub viewport: gpui::Size<gpui::Pixels>,
     /// Focus for the player's Enter/Escape keys when no field has it.
     pub player_focus: gpui::FocusHandle,
     /// When the results confetti started.
@@ -282,7 +284,13 @@ impl CampApp {
                 cx.new(|cx| {
                     TextInput::new(cx)
                         .placeholder(placeholder)
-                        .chrome(if area { Chrome::Area } else { Chrome::Field })
+                        .chrome(match key {
+                            // `.composer textarea`: no box of its own.
+                            "topic" | "chat" | "lesson-chat" => Chrome::Bare,
+                            "build-model" => Chrome::Small,
+                            _ if area => Chrome::Area,
+                            _ => Chrome::Field,
+                        })
                         // The interview composer sends on Enter, Shift-Enter breaks.
                         .submit_on_enter(matches!(key, "topic" | "chat" | "lesson-chat"))
                         .with_text(value)
@@ -308,6 +316,10 @@ impl CampApp {
             }
         })
         .detach();
+        // Send buttons enable as soon as there is something to send.
+        for key in ["topic", "chat", "lesson-chat"] {
+            cx.observe(&fields[key], |_, _, cx| cx.notify()).detach();
+        }
         for key in ["chat", "lesson-chat"] {
             cx.subscribe(&fields[key], |this: &mut Self, _, event, cx| {
                 if matches!(event, camp_ui::input::InputEvent::Submit) {
@@ -417,6 +429,7 @@ impl CampApp {
             lesson_messages: vec![],
             reply_to_lesson: false,
             live_reply: String::new(),
+            viewport: gpui::size(gpui::px(1440.0), gpui::px(960.0)),
             player_focus: cx.focus_handle(),
             confetti_at: None,
             reporting: false,

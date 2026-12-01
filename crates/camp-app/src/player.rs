@@ -42,18 +42,18 @@ impl CampApp {
             p.ordering = items.clone();
         }
         self.answer_inputs = (0..fields)
-            .map(|i| {
+            .map(|_| {
                 cx.new(|cx| {
                     TextInput::new(cx)
                         .chrome(if matches!(kind, PlayableKind::ShortAnswer { .. }) {
                             Chrome::Answer
                         } else {
-                            Chrome::Field
+                            Chrome::Blank
                         })
                         .placeholder(if matches!(kind, PlayableKind::ShortAnswer { .. }) {
                             "Type your answer…".to_string()
                         } else {
-                            format!("Answer {}", i + 1)
+                            "…".to_string()
                         })
                 })
             })
@@ -323,6 +323,7 @@ impl CampApp {
                             .text_size(css(30.0))
                             .mt(css(18.0))
                             .mb(css(8.0))
+                            .line_height(gpui::relative(1.18))
                             .child("Out of hearts"),
                     )
                     .child(
@@ -425,6 +426,7 @@ impl CampApp {
                             .font_weight(gpui::FontWeight::SEMIBOLD)
                             .text_size(css(28.0))
                             .mb(css(18.0))
+                            .line_height(gpui::relative(1.18))
                             .child(s.lesson_title.clone()),
                     )
                     .child(self.lesson_notes(&s.notes, cx));

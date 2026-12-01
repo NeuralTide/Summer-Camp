@@ -27,4 +27,9 @@ export WAYLAND_DISPLAY=$(basename "$(ls "$run"/wayland-* | grep -v lock | head -
 VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)} METAHARNESS_DIR=$data CAMP_START_PAGE=$page "$bin" >"${out%.png}.log" 2>&1 & app=$!
 sleep "$wait"
 kill -0 $app 2>/dev/null || { echo "app exited:"; cat "${out%.png}.log"; exit 1; }
-grim "$out"
+# lavapipe occasionally has not presented yet; a black frame means try again.
+for _ in 1 2 3 4 5; do
+  grim "$out"
+  [ "$(magick "$out" -format '%[fx:mean>0.02]' info:)" = 1 ] && break
+  sleep 2
+done

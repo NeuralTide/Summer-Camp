@@ -442,10 +442,11 @@ impl CampApp {
             }
             chip = chip.child(Tracked::upper(part, 0.06));
         }
-        let can_send = !i.thinking && !(self.none_available() && !started);
+        let draft_empty = self.field("topic", cx).trim().is_empty();
+        let can_send = !draft_empty && !i.thinking && !(self.none_available() && !started);
         let send = Button::new("composer-send", if i.thinking { "…" } else { "↑" })
             .variant(Variant::Primary)
-            .size(Size::Round)
+            .size(Size::RoundSm)
             .disabled(!can_send)
             .on_click(cx.listener(|this, _, _, cx| {
                 let text = this.field("topic", cx);
@@ -590,6 +591,7 @@ impl CampApp {
                     .text_size(css(18.0))
                     .mt(css(6.0))
                     .mb(css(14.0))
+                    .line_height(gpui::relative(1.18))
                     .child(ready.title.clone()),
             )
             .child(grid)
@@ -637,6 +639,7 @@ impl CampApp {
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .text_size(css(26.0))
                         .mb(css(8.0))
+                        .line_height(gpui::relative(1.18))
                         .child("What do you want to learn?"),
                 )
                 .child(
@@ -645,7 +648,30 @@ impl CampApp {
                         .mb(css(28.0))
                         .child("Tell it what you're curious about. It'll ask a couple of questions, then build the course."),
                 )
-                .child(div().max_w_full().overflow_hidden().mb(css(22.0)).child(pills));
+                .child(
+                    // `.suggestions`: clipped to the column, both edges faded
+                    // over 36px (the web mask-image).
+                    div()
+                        .relative()
+                        .w_full()
+                        .overflow_hidden()
+                        .mb(css(22.0))
+                        .child(pills)
+                        .child(
+                            div().absolute().left_0().top_0().bottom_0().w(css(36.0)).bg(gpui::linear_gradient(
+                                90.0,
+                                gpui::linear_color_stop(style::color(color::PAPER), 0.0),
+                                gpui::linear_color_stop(style::color(color::PAPER.with_alpha(0.0)), 1.0),
+                            )),
+                        )
+                        .child(
+                            div().absolute().right_0().top_0().bottom_0().w(css(36.0)).bg(gpui::linear_gradient(
+                                90.0,
+                                gpui::linear_color_stop(style::color(color::PAPER.with_alpha(0.0)), 0.0),
+                                gpui::linear_color_stop(style::color(color::PAPER), 1.0),
+                            )),
+                        ),
+                );
         } else {
             let mut feed = div()
                 .id("interview-feed")

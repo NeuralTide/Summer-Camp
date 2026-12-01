@@ -37,6 +37,8 @@ pub enum Size {
     Icon,
     /// 44×44 circle.
     Round,
+    /// `.composer__send`: a 38×38 circle.
+    RoundSm,
 }
 
 impl Variant {
@@ -216,7 +218,7 @@ impl RenderOnce for Button {
             Size::Md => (12.0, 20.0, 12.5, 4.0),
             Size::Lg => (15.0, 28.0, 13.0, 5.0),
             Size::Sm => (8.0, 14.0, 11.0, 3.0),
-            Size::Icon | Size::Round => (0.0, 0.0, 12.5, 4.0),
+            Size::Icon | Size::Round | Size::RoundSm => (0.0, 0.0, 12.5, 4.0),
         };
         if self.physics.is_none() {
             p.ledge_h = ledge_h;
@@ -232,6 +234,7 @@ impl RenderOnce for Button {
         el = match self.size {
             Size::Icon => el.size(css(38.0)).rounded(len(radius::SM)),
             Size::Round => el.size(css(44.0)).rounded_full(),
+            Size::RoundSm => el.size(css(38.0)).rounded_full().text_size(css(15.0)),
             _ => el.py(css(pad_y)).px(css(pad_x)).rounded(len(radius::PILL)),
         };
         if self.full_width.unwrap_or(self.size == Size::Lg) {

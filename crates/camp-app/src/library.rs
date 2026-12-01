@@ -15,10 +15,6 @@ use camp_ui::{
 };
 use gpui::{Context, Corner, Div, anchored, deferred, div, prelude::*};
 
-/// Column widths for the course table. The web table sizes columns to their
-/// content; these are its widths at the library's 1100px page.
-const COLUMNS: [Option<f32>; 6] = [None, Some(150.0), Some(130.0), Some(130.0), Some(130.0), Some(290.0)];
-
 fn status_label(status: CourseStatus) -> &'static str {
     match status {
         CourseStatus::Planning => "Planning",
@@ -41,21 +37,63 @@ fn status_kind(status: CourseStatus) -> Status {
 
 /// `toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })`.
 fn short_date(iso: &str) -> String {
-    time::from_millis(time::millis(iso))
-        .format("%b %-d, %Y")
-        .to_string()
+    time::local_format(time::from_millis(time::millis(iso)), "%b %-d, %Y")
 }
 
 fn key(s: String) -> gpui::ElementId {
     gpui::ElementId::Name(s.into())
 }
 
-/// `table.data td` / `th`: 13px by 16px cells.
-fn cell(i: usize) -> Div {
-    let c = div().py(css(13.0)).px(css(16.0)).flex().items_center().min_w_0();
-    match COLUMNS[i] {
-        Some(w) => c.w(css(w)).flex_none(),
-        None => c.flex_1(),
+/// `table.data td` / `th`: 13px by 16px cells, at a width the table's
+/// automatic layout chose.
+fn cell(width: f32) -> Div {
+    // A column, so a text child gets the cell's width and wraps inside it.
+    div()
+        .py(css(13.0))
+        .px(css(16.0))
+        .flex()
+        .flex_col()
+        .justify_center()
+        .items_start()
+        .min_w_0()
+        .w(gpui::px(width))
+        .flex_none()
+}
+
+/// Text to measure for one cell: (text, font family, CSS size, bold, tracking em, uppercase).
+type Measure<'a> = (&'a str, &'static str, f32, bool, f32);
+
+/// The width of `text`, in device pixels.
+fn text_width(cx: &gpui::App, (text, family, size, bold, tracking): Measure) -> f32 {
+    let mut f = gpui::font(family);
+    if bold {
+        f.weight = gpui::FontWeight::SEMIBOLD;
+    }
+    let ts = cx.text_system();
+    let id = ts.resolve_font(&f);
+    let px = css(size);
+    let mut w = 0.0;
+    for ch in text.chars() {
+        w += ts.advance(id, px, ch).map(|s| f32::from(s.width)).unwrap_or(f32::from(px) * 0.55);
+        w += f32::from(px) * tracking;
+    }
+    w
+}
+
+/// CSS's automatic table layout, simplified: each column ranges from its
+/// longest word to its full content. If everything fits at full width, the
+/// spare room is shared in proportion; if not, columns shrink toward their
+/// minimum in proportion; below that the table overflows and is clipped.
+fn auto_columns(min: &[f32], max: &[f32], available: f32) -> Vec<f32> {
+    let (smin, smax): (f32, f32) = (min.iter().sum(), max.iter().sum());
+    if smax <= available {
+        let extra = available - smax;
+        max.iter().map(|m| m + extra * m / smax.max(1.0)).collect()
+    } else if smin <= available {
+        let t = (available - smin) / (smax - smin).max(1.0);
+        min.iter().zip(max).map(|(a, b)| a + (b - a) * t).collect()
+    } else {
+        min.to_vec()
     }
 }
 
@@ -95,6 +133,74 @@ impl CampApp {
             .map(|e| e.jobs().into_iter().filter(|j| j.running).map(|j| j.course_id).collect())
             .unwrap_or_default();
         let now = time::now();
+        let headers = ["Name", "Status", "Done lessons", "Total lessons", "Created", "Actions"];
+        let pad = f32::from(css(32.0));
+        let mono = |t: &str, size: f32, track: f32| -> (String, &'static str, f32, bool, f32) {
+            (t.to_uppercase(), font::MONO, size, false, track)
+        };
+        // (column, narrowest, widest) for every cell, header included.
+        let measure = |m: (String, &'static str, f32, bool, f32), wraps: bool| -> (f32, f32) {
+            // Room for a trailing space: a word that fits but whose following
+            // space doesn't makes GPUI's wrapper emit an empty line.
+            let full = text_width(cx, (&m.0, m.1, m.2, m.3, m.4)) + pad + f32::from(css(5.0));
+            let word = if wraps {
+                m.0.split_whitespace()
+                    .map(|w| text_width(cx, (w, m.1, m.2, m.3, m.4)))
+                    .fold(0.0, f32::max)
+                    + pad
+                    + f32::from(css(5.0))
+            } else {
+                full
+            };
+            (word, full)
+        };
+        let mut cells: Vec<(usize, f32, f32)> = Vec::new();
+        for (i, h) in headers.iter().enumerate() {
+            let (a, b) = measure(mono(h, 11.0, 0.06), false);
+            cells.push((i, a, b));
+        }
+        for c in &self.courses {
+            let due = self.progress.cards.values().filter(|x| x.course_id == c.id && x.is_due(now)).count();
+            let (a, b) = measure((c.title.clone(), font::BODY, 13.5, true, 0.0), true);
+            cells.push((0, a, b));
+            // The status pill: 10.5px mono plus 10px padding each side.
+            // The status pill wraps between words, like the web pill.
+            let pill = mono(status_label(c.status), 10.5, 0.04);
+            let chrome = f32::from(css(20.0 + 2.0)) + pad;
+            let full = text_width(cx, (&pill.0, pill.1, pill.2, pill.3, pill.4)) + chrome;
+            let word = pill
+                .0
+                .split_whitespace()
+                .map(|w| text_width(cx, (w, pill.1, pill.2, pill.3, pill.4)))
+                .fold(0.0, f32::max)
+                + chrome;
+            cells.push((1, word, full));
+            let (a, b) = measure((c.authored_count.to_string(), font::BODY, 13.5, false, 0.0), false);
+            cells.push((2, a, b));
+            let (a, b) = measure((c.lesson_count.to_string(), font::BODY, 13.5, false, 0.0), false);
+            cells.push((3, a, b));
+            let (a, b) = measure((short_date(&c.created_at), font::BODY, 13.5, false, 0.0), true);
+            cells.push((4, a, b));
+            // Actions never wrap: Open, Review, the kebab and two 6px gaps.
+            let label = |t: &str| text_width(cx, (&t.to_uppercase(), font::MONO, 11.0, true, 0.06)) + f32::from(css(28.0));
+            let review = if due > 0 { format!("Review ({due})") } else { "No reviews".into() };
+            let w = label("Open") + label(&review) + f32::from(css(38.0 + 12.0)) + pad;
+            cells.push((5, w, w));
+        }
+        let mut min = vec![0f32; 6];
+        let mut max = vec![0f32; 6];
+        for (col, a, b) in cells {
+            min[col] = min[col].max(a);
+            max[col] = max[col].max(b);
+        }
+        // The page column: the window minus the sidebar and the page's
+        // gutters, at most 1100px, minus the plank's 2px borders.
+        let sidebar = f32::from(style::len(camp_theme::layout::SIDEBAR));
+        let gutter = f32::from(style::len(camp_theme::layout::GUTTER));
+        let available = (f32::from(self.viewport.width) - sidebar - 2.0 * gutter)
+            .min(f32::from(css(1100.0)) - 2.0 * gutter)
+            - f32::from(css(4.0));
+        let widths = auto_columns(&min, &max, available);
         let header = div()
             .flex()
             .border_b(css(1.5))
@@ -103,13 +209,13 @@ impl CampApp {
             .text_size(css(11.0))
             .text_color(style::color(color::INK_FAINT))
             .children(
-                ["Name", "Status", "Done lessons", "Total lessons", "Created", "Actions"]
+                headers
                     .into_iter()
                     .enumerate()
                     .map(|(i, h)| {
-                        cell(i)
+                        cell(widths[i])
                             .whitespace_nowrap()
-                            .when(i == 5, |c| c.justify_end())
+                            .when(i == 5, |c| c.items_end())
                             .child(Tracked::upper(h, 0.06))
                     }),
             );
@@ -121,7 +227,7 @@ impl CampApp {
                 .values()
                 .filter(|c| c.course_id == course.id && c.is_due(now))
                 .count();
-            self.library_row(course, running.contains(&course.id), due, n + 1 == count, cx)
+            self.library_row(course, running.contains(&course.id), due, n + 1 == count, &widths, cx)
         });
         page.child(
             table_wrap()
@@ -137,6 +243,7 @@ impl CampApp {
         building: bool,
         due: usize,
         last: bool,
+        widths: &[f32],
         cx: &Context<Self>,
     ) -> gpui::Stateful<Div> {
         let id = course.id.clone();
@@ -218,8 +325,9 @@ impl CampApp {
             })
             .hover(|s| s.bg(style::color(color::PAPER)))
             .child(
-                cell(0).child(
+                cell(widths[0]).child(
                     div()
+                        .w_full()
                         .id(key(format!("title-{id}")))
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .cursor_pointer()
@@ -227,12 +335,12 @@ impl CampApp {
                         .child(course.title.clone()),
                 ),
             )
-            .child(cell(1).child(status_pill(status, text)))
-            .child(cell(2).child(course.authored_count.to_string()))
-            .child(cell(3).child(course.lesson_count.to_string()))
-            .child(cell(4).child(faint(short_date(&course.created_at))))
+            .child(cell(widths[1]).child(status_pill(status, text)))
+            .child(cell(widths[2]).child(course.authored_count.to_string()))
+            .child(cell(widths[3]).child(course.lesson_count.to_string()))
+            .child(cell(widths[4]).child(faint(short_date(&course.created_at)).w_full()))
             .child(
-                cell(5).justify_end().child(
+                cell(widths[5]).items_end().child(
                     div()
                         .flex()
                         .gap(css(6.0))

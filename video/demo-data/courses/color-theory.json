@@ -1,0 +1,195 @@
+{
+  "id": "color-theory",
+  "slug": "color-theory",
+  "title": "Color theory",
+  "topic": "Color theory",
+  "description": "Understand color. Build a palette. Make it work.",
+  "level": "beginner",
+  "status": "ready",
+  "curation": "manual",
+  "buildConfig": {},
+  "color": "#769826",
+  "units": [
+    {
+      "id": "unit-0",
+      "title": "See color differently",
+      "description": "Explore the fundamentals, one step at a time.",
+      "lessons": [
+        {
+          "id": "lesson-0-0",
+          "title": "The color wheel",
+          "objective": "Find the relationships that make colors work together.",
+          "kind": "concept",
+          "notes": "# Meet the color wheel\n\nColors opposite each other on the wheel are **complementary**.\n\nBlue and orange. Red and green. Yellow and violet.\n\nPut them together for a lively contrast.",
+          "exercises": [
+            {
+              "id": "ex-0-0",
+              "type": "multiple_choice",
+              "prompt": "Which color complements blue?",
+              "choices": [
+                "Orange",
+                "Green",
+                "Violet"
+              ],
+              "answer": "Orange",
+              "explanation": "Blue and orange sit opposite each other on the color wheel.",
+              "difficulty": 1,
+              "tags": [
+                "color"
+              ]
+            }
+          ],
+          "citations": [],
+          "authored": true
+        },
+        {
+          "id": "lesson-0-1",
+          "title": "Warm & cool",
+          "objective": "Find the relationships that make colors work together.",
+          "kind": "concept",
+          "notes": "# Meet the color wheel\n\nColors opposite each other on the wheel are **complementary**.\n\nBlue and orange. Red and green. Yellow and violet.\n\nPut them together for a lively contrast.",
+          "exercises": [
+            {
+              "id": "ex-0-1",
+              "type": "multiple_choice",
+              "prompt": "Which color complements blue?",
+              "choices": [
+                "Orange",
+                "Green",
+                "Violet"
+              ],
+              "answer": "Orange",
+              "explanation": "Blue and orange sit opposite each other on the color wheel.",
+              "difficulty": 1,
+              "tags": [
+                "color"
+              ]
+            }
+          ],
+          "citations": [],
+          "authored": true
+        },
+        {
+          "id": "lesson-0-2",
+          "title": "Complementary colors",
+          "objective": "Find the relationships that make colors work together.",
+          "kind": "concept",
+          "notes": "# Meet the color wheel\n\nColors opposite each other on the wheel are **complementary**.\n\nBlue and orange. Red and green. Yellow and violet.\n\nPut them together for a lively contrast.",
+          "exercises": [
+            {
+              "id": "ex-0-2",
+              "type": "multiple_choice",
+              "prompt": "Which color complements blue?",
+              "choices": [
+                "Orange",
+                "Green",
+                "Violet"
+              ],
+              "answer": "Orange",
+              "explanation": "Blue and orange sit opposite each other on the color wheel.",
+              "difficulty": 1,
+              "tags": [
+                "color"
+              ]
+            }
+          ],
+          "citations": [],
+          "authored": true
+        }
+      ]
+    },
+    {
+      "id": "unit-1",
+      "title": "Build your palette",
+      "description": "Explore the fundamentals, one step at a time.",
+      "lessons": [
+        {
+          "id": "lesson-1-0",
+          "title": "Hue, saturation & value",
+          "objective": "Find the relationships that make colors work together.",
+          "kind": "concept",
+          "notes": "# Meet the color wheel\n\nColors opposite each other on the wheel are **complementary**.\n\nBlue and orange. Red and green. Yellow and violet.\n\nPut them together for a lively contrast.",
+          "exercises": [
+            {
+              "id": "ex-1-0",
+              "type": "multiple_choice",
+              "prompt": "Which color complements blue?",
+              "choices": [
+                "Orange",
+                "Green",
+                "Violet"
+              ],
+              "answer": "Orange",
+              "explanation": "Blue and orange sit opposite each other on the color wheel.",
+              "difficulty": 1,
+              "tags": [
+                "color"
+              ]
+            }
+          ],
+          "citations": [],
+          "authored": true
+        },
+        {
+          "id": "lesson-1-1",
+          "title": "Color harmony",
+          "objective": "Find the relationships that make colors work together.",
+          "kind": "concept",
+          "notes": "# Meet the color wheel\n\nColors opposite each other on the wheel are **complementary**.\n\nBlue and orange. Red and green. Yellow and violet.\n\nPut them together for a lively contrast.",
+          "exercises": [
+            {
+              "id": "ex-1-1",
+              "type": "multiple_choice",
+              "prompt": "Which color complements blue?",
+              "choices": [
+                "Orange",
+                "Green",
+                "Violet"
+              ],
+              "answer": "Orange",
+              "explanation": "Blue and orange sit opposite each other on the color wheel.",
+              "difficulty": 1,
+              "tags": [
+                "color"
+              ]
+            }
+          ],
+          "citations": [],
+          "authored": true
+        },
+        {
+          "id": "lesson-1-2",
+          "title": "Your first palette",
+          "objective": "Find the relationships that make colors work together.",
+          "kind": "concept",
+          "notes": "# Meet the color wheel\n\nColors opposite each other on the wheel are **complementary**.\n\nBlue and orange. Red and green. Yellow and violet.\n\nPut them together for a lively contrast.",
+          "exercises": [
+            {
+              "id": "ex-1-2",
+              "type": "multiple_choice",
+              "prompt": "Which color complements blue?",
+              "choices": [
+                "Orange",
+                "Green",
+                "Violet"
+              ],
+              "answer": "Orange",
+              "explanation": "Blue and orange sit opposite each other on the color wheel.",
+              "difficulty": 1,
+              "tags": [
+                "color"
+              ]
+            }
+          ],
+          "citations": [],
+          "authored": true
+        }
+      ]
+    }
+  ],
+  "sources": [],
+  "claims": [],
+  "researchNotes": "",
+  "createdAt": "2026-11-30T00:00:00.000Z",
+  "updatedAt": "2026-11-30T00:00:00.000Z"
+}

@@ -31,3 +31,9 @@ pub fn from_millis(ms: i64) -> Instant {
 pub fn day_key(t: Instant) -> String {
     t.with_timezone(&Local).format("%Y-%m-%d").to_string()
 }
+
+/// Format a timestamp in the local time zone, as a browser's
+/// `toLocaleDateString` does (the TS app shows dates in local time).
+pub fn local_format(t: Instant, fmt: &str) -> String {
+    t.with_timezone(&Local).format(fmt).to_string()
+}

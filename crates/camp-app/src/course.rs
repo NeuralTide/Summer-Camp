@@ -849,6 +849,7 @@ impl CampApp {
                     .font_weight(gpui::FontWeight::SEMIBOLD)
                     .text_size(css(21.0))
                     .mb(css(16.0))
+                    .line_height(gpui::relative(1.18))
                     .child("What should it cover?"),
             )
             .child(field_label("Scope").mb(css(7.0)))

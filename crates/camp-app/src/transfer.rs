@@ -44,10 +44,11 @@ impl CampApp {
                 .mb(css(14.0)),
             )
             .child(
-                Button::new("import-course", "Choose course file")
+                // A row, so the button keeps its natural width as in the web app.
+                div().flex().child(Button::new("import-course", "Choose course file")
                     .variant(Variant::Primary)
                     .icon(Icon::Transfer, 16.0)
-                    .on_click(cx.listener(|this, _, w, cx| this.dispatch(Action::Import, w, cx))),
+                    .on_click(cx.listener(|this, _, w, cx| this.dispatch(Action::Import, w, cx)))),
             );
         let mut export = card().child(eyebrow("Export a course").mb(css(10.0)));
         if self.courses.is_empty() {

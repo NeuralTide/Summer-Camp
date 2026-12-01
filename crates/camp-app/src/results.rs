@@ -109,6 +109,7 @@ impl CampApp {
                     .text_size(css(30.0))
                     .mt(css(18.0))
                     .mb(css(8.0))
+                    .line_height(gpui::relative(1.18))
                     .child(heading),
             )
             .child(div().text_color(style::color(color::INK_SOFT)).child(sub))
