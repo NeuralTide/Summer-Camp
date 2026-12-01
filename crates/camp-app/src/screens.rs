@@ -111,7 +111,10 @@ impl gpui::Render for CampApp {
                     .children(banners),
             );
         }
-        content = content.child(self.screen(cx));
-        Shell::new(sidebar).child(content).into_any_element()
+        // Scroll-linked effects place themselves at render time.
+        content = content
+            .child(self.screen(cx))
+            .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()));
+        Shell::new(sidebar).scroll(self.main_scroll.clone()).child(content).into_any_element()
     }
 }

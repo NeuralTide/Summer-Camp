@@ -289,6 +289,7 @@ impl RenderOnce for Sidebar {
 pub struct Shell {
     sidebar: Sidebar,
     narrow: Option<bool>,
+    scroll: Option<gpui::ScrollHandle>,
     main: Vec<AnyElement>,
 }
 
@@ -297,8 +298,14 @@ impl Shell {
         Self {
             sidebar,
             narrow: None,
+            scroll: None,
             main: Vec::new(),
         }
+    }
+    /// Track the page's scroll, for the scroll-linked effects in [`crate::scroll`].
+    pub fn scroll(mut self, handle: gpui::ScrollHandle) -> Self {
+        self.scroll = Some(handle);
+        self
     }
     /// Force the layout instead of reading the window width.
     pub fn narrow(mut self, n: bool) -> Self {
@@ -324,6 +331,7 @@ impl RenderOnce for Shell {
             .min_w_0()
             .min_h_0()
             .overflow_y_scroll()
+            .when_some(self.scroll, |d, h| d.track_scroll(&h))
             .children(self.main);
         let root = page_root().size_full().flex();
         if narrow {

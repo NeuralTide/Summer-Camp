@@ -3,8 +3,8 @@
 //! scenery tucked into the wave's peaks, and a panel under a tapped node.
 //!
 //! GPUI cannot rotate a box, so the checkpoint diamond, its ring and the
-//! callout's pointer are painted as paths. Known difference from the web
-//! version: unit signs do not stick to the top while scrolling.
+//! callout's pointer are painted as paths. Unit signs stick and fade through
+//! [`crate::scroll`], given the page's scroll.
 
 use crate::{
     button::{Button, Size},
@@ -115,6 +115,14 @@ pub struct FieldPath {
     narrow: bool,
     on_toggle: Option<LessonHandler>,
     on_start: Option<LessonHandler>,
+    scroll: Option<crate::scroll::Scroll>,
+}
+
+/// Where a unit's section and its sign's wrapper sit, measured each frame.
+#[derive(Default)]
+struct UnitGeom {
+    section: crate::scroll::SpanCell,
+    sign: crate::scroll::SpanCell,
 }
 
 impl FieldPath {
@@ -126,7 +134,14 @@ impl FieldPath {
             narrow: false,
             on_toggle: None,
             on_start: None,
+            scroll: None,
         }
+    }
+    /// The page's scroll: unit signs stick 12px under the top and fade as
+    /// their unit runs out, as `.unit-head` does.
+    pub fn scroll(mut self, s: crate::scroll::Scroll) -> Self {
+        self.scroll = Some(s);
+        self
     }
     /// The lesson "Continue" would open; it gets the ring and callout.
     pub fn current(mut self, id: Option<String>) -> Self {
@@ -576,7 +591,7 @@ impl FieldPath {
 }
 
 impl RenderOnce for FieldPath {
-    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let wobble_max = if self.narrow { 48.0 } else { 90.0 };
         let mut root = div().flex().flex_col().w_full();
         for (u, unit) in self.units.iter().enumerate() {
@@ -590,10 +605,12 @@ impl RenderOnce for FieldPath {
             if written < unit.nodes.len() {
                 label.push_str(&format!(" · {written} written"));
             }
-            let head = div().flex().justify_center().child(
-                unit_head()
-                    .mt(css(if u == 0 { 0.0 } else { 34.0 }))
-                    .mb(css(12.0))
+            let margin_top = f32::from(css(if u == 0 { 0.0 } else { 34.0 }));
+            let margin_bottom = f32::from(css(12.0));
+            let sign = unit_head()
+                    .relative()
+                    .mt(gpui::px(margin_top))
+                    .mb(gpui::px(margin_bottom))
                     .max_w(len(layout::TRAIL_WIDTH))
                     .flex_col()
                     .items_center()
@@ -606,8 +623,38 @@ impl RenderOnce for FieldPath {
                             .line_height(gpui::relative(1.18))
                             .mt(css(2.0))
                             .child(SharedString::from(unit.title.clone())),
-                    ),
-            );
+                    );
+            // `position: sticky; top: 12px` inside the unit's section, fading
+            // over the sign's own height before the section's end shoves it.
+            let geom = window.use_keyed_state(("unit-geom", u), cx, |_, _| UnitGeom::default());
+            let geom = geom.read(cx);
+            let (section_cell, sign_cell) = (geom.section.clone(), geom.sign.clone());
+            let mut head = div().relative().flex().justify_center();
+            match &self.scroll {
+                Some(scroll) => {
+                    let (section, wrap) = (section_cell.get(), sign_cell.get());
+                    let item = crate::scroll::Span {
+                        top: wrap.top + margin_top,
+                        bottom: wrap.bottom,
+                    };
+                    let height = item.height() - margin_bottom;
+                    let top = f32::from(css(12.0));
+                    let shift = crate::scroll::sticky_shift(scroll.y(), top, item, section);
+                    let room = section.bottom - scroll.y() - top - height;
+                    let fade = crate::scroll::fade(height - room, height);
+                    let sign = sign
+                        .top(gpui::px(shift - f32::from(css(16.0)) * fade))
+                        .opacity(1.0 - fade);
+                    head = head.child(scroll.measure(sign_cell));
+                    // Stuck, it has to paint over the nodes passing under it.
+                    head = if shift > 0.0 {
+                        head.child(deferred(sign).with_priority(1))
+                    } else {
+                        head.child(sign)
+                    };
+                }
+                None => head = head.child(sign),
+            }
             let total = unit.nodes.len();
             let mut path = div()
                 .relative()
@@ -632,7 +679,11 @@ impl RenderOnce for FieldPath {
                     self.on_start.clone(),
                 ));
             }
-            root = root.child(div().child(head).child(path));
+            let mut section = div().relative().child(head).child(path);
+            if let Some(scroll) = &self.scroll {
+                section = section.child(scroll.measure(section_cell));
+            }
+            root = root.child(section);
         }
         root
     }

@@ -18,7 +18,16 @@ use camp_ui::{
     shell::page,
     text::eyebrow,
 };
+use camp_ui::scroll::{Scroll, SpanCell, fade, sticky_shift};
 use gpui::{Context, Div, ElementId, div, prelude::*};
+
+/// Measurements for the course page's scroll-linked header and rail.
+#[derive(Default)]
+pub struct CourseScroll {
+    head: SpanCell,
+    rail: SpanCell,
+    layout: SpanCell,
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
 pub enum CourseTab {
@@ -321,6 +330,7 @@ impl CampApp {
                 });
                 stack = stack.child(
                     FieldPath::new(units_for_path(&course, &view))
+                        .scroll(Scroll::new(self.main_scroll.clone()))
                         .current(view.next_lesson_id.clone())
                         .open(self.node_open.clone())
                         .on_toggle(move |l, w, cx| toggle(&l.to_owned(), w, cx))
@@ -333,13 +343,31 @@ impl CampApp {
 
         stack = stack.child(self.delete_control(&course, cx));
 
+        // `.course-head` fades and lifts 16px over its own height of scroll;
+        // `.course-rail` sticks 20px under the top.
+        let scroll = Scroll::new(self.main_scroll.clone());
+        let cs = &self.course_scroll;
+        let head_fade = fade(scroll.y(), cs.head.get().height());
+        let head = head
+            .relative()
+            .top(gpui::px(-f32::from(css(16.0)) * head_fade))
+            .opacity(1.0 - head_fade)
+            .child(scroll.measure(cs.head.clone()));
+        let shift = sticky_shift(scroll.y(), f32::from(css(20.0)), cs.rail.get(), cs.layout.get());
+        let rail = div()
+            .relative()
+            .flex_none()
+            .child(scroll.measure(cs.rail.clone()))
+            .child(self.course_rail(&course, &view, cx).relative().top(gpui::px(shift)));
         let main = div().flex_1().min_w_0().max_w(css(820.0)).mx_auto().child(head).child(stack);
         let mut layout = div()
+            .relative()
             .flex()
             .items_start()
             .gap(css(28.0))
             .child(main)
-            .child(self.course_rail(&course, &view, cx));
+            .child(rail)
+            .child(scroll.measure(cs.layout.clone()));
         if let Some(setup) = &self.quiz_setup {
             layout = layout.child(self.quiz_dialog(&course, setup, cx));
         }

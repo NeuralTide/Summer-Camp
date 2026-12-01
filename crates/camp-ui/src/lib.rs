@@ -23,6 +23,7 @@ pub mod node;
 pub mod overlay;
 pub mod pill;
 pub mod pressable;
+pub mod scroll;
 pub mod shell;
 pub mod style;
 pub mod text;

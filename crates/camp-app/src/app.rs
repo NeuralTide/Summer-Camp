@@ -189,6 +189,9 @@ pub struct CampApp {
     pub live_reply: String,
     /// The window's size at the last render, for layouts that depend on it.
     pub viewport: gpui::Size<gpui::Pixels>,
+    /// The shell's scroll, for sticky signs and fading headers.
+    pub main_scroll: gpui::ScrollHandle,
+    pub course_scroll: crate::course::CourseScroll,
     /// Focus for the player's Enter/Escape keys when no field has it.
     pub player_focus: gpui::FocusHandle,
     /// When the results confetti started.
@@ -430,6 +433,8 @@ impl CampApp {
             reply_to_lesson: false,
             live_reply: String::new(),
             viewport: gpui::size(gpui::px(1440.0), gpui::px(960.0)),
+            main_scroll: gpui::ScrollHandle::new(),
+            course_scroll: Default::default(),
             player_focus: cx.focus_handle(),
             confetti_at: None,
             reporting: false,
@@ -445,6 +450,19 @@ impl CampApp {
     /// (its reading page or first exercise) for smoke tests. Sessions live in
     /// memory; nothing is written until a session completes.
     fn smoke_start(&mut self, cx: &mut Context<Self>) {
+        // `CAMP_SCROLL=<css px>` scrolls the page once it has laid out, for
+        // captures of the scroll-linked effects.
+        if let Some(y) = std::env::var("CAMP_SCROLL").ok().and_then(|v| v.parse::<f32>().ok()) {
+            let handle = self.main_scroll.clone();
+            cx.spawn(async move |this, cx| {
+                gpui::Timer::after(std::time::Duration::from_millis(1500)).await;
+                // set_offset does not clamp; a wheel would stop at the end.
+                let y = crate::style::css(y).min(handle.max_offset().height);
+                handle.set_offset(gpui::point(gpui::px(0.0), -y));
+                let _ = this.update(cx, |_, cx| cx.notify());
+            })
+            .detach();
+        }
         let want = std::env::var("CAMP_START_PAGE").unwrap_or_default();
         let raw = want.clone();
         // `tutor:empty` opens the dock before anything is asked.
